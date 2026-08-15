@@ -1,0 +1,20 @@
+from abc import ABC, abstractmethod
+from typing import Optional
+from app.domain.models import Registro
+
+class RegistryRepository(ABC):
+    @abstractmethod
+    async def get_by_user_id(self, user_id: str) -> Optional[Registro]:
+        pass
+
+    @abstractmethod
+    async def create(self, registry: Registro) -> Registro:
+        pass
+
+    @abstractmethod
+    async def update(self, registry: Registro) -> Registro:
+        pass
+
+    @abstractmethod
+    async def delete_by_ids(self, ids: list[str]) -> int:
+        pass
