@@ -26,7 +26,7 @@ class DashboardOverviewPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Dashboard Overview',
+                      'Escritorio',
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -36,7 +36,7 @@ class DashboardOverviewPage extends StatelessWidget {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Monitoree métricas clave y actividad del sistema.',
+                      'Monitoreo de métricas clave y actividad del sistema.',
                       style: TextStyle(
                         fontSize: 14,
                         color: AppColors.onSurfaceVariant,
@@ -44,18 +44,6 @@ class DashboardOverviewPage extends StatelessWidget {
                       ),
                     ),
                   ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
-                onPressed: onAddUserPressed,
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('Add User'),
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(120, 40),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                  ),
                 ),
               ),
             ],

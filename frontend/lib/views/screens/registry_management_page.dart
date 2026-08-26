@@ -711,6 +711,17 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                 );
               }
               
+              // 1. Obtener todas las claves dinámicas (excluyendo fecha y hora) de los registros filtrados
+              final allKeys = <String>{};
+              for (var reg in filtered) {
+                for (var key in reg.extraFields.keys) {
+                  if (key != 'fecha' && key != 'hora') {
+                    allKeys.add(key);
+                  }
+                }
+              }
+              final sortedKeys = allKeys.toList()..sort();
+
               return Container(
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerLowest,
@@ -731,28 +742,28 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                         }
                       });
                     },
-                    columns: const [
-                      DataColumn(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold))),
-                      DataColumn(label: Text('Fecha', style: TextStyle(fontWeight: FontWeight.bold))),
-                      DataColumn(label: Text('Hora', style: TextStyle(fontWeight: FontWeight.bold))),
-                      DataColumn(label: Text('Campos del Registro', style: TextStyle(fontWeight: FontWeight.bold))),
-                      DataColumn(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold))),
+                    columns: [
+                      const DataColumn(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold))),
+                      const DataColumn(label: Text('Fecha', style: TextStyle(fontWeight: FontWeight.bold))),
+                      const DataColumn(label: Text('Hora', style: TextStyle(fontWeight: FontWeight.bold))),
+                      ...sortedKeys.map((key) {
+                        final label = key
+                            .split('_')
+                            .map((word) => word.isNotEmpty ? '${word[0].toUpperCase()}${word.substring(1)}' : '')
+                            .join(' ');
+                        return DataColumn(
+                          label: Text(
+                            label,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        );
+                      }),
+                      const DataColumn(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold))),
                     ],
                     rows: filtered.map((reg) {
                       final displayFecha = reg.extraFields['fecha']?.toString() ?? 'N/A';
                       final displayHora = reg.extraFields['hora']?.toString() ?? 'N/A';
-
-                      final remainingFields = Map<String, dynamic>.from(reg.extraFields);
-                      remainingFields.remove('fecha');
-                      remainingFields.remove('hora');
-                      
-                      final fieldsText = remainingFields.entries
-                          .map((e) => '${e.key}: ${e.value}')
-                          .join(', ');
-                      
-                      final displayId = reg.id.length > 8
-                          ? reg.id.substring(reg.id.length - 8).toUpperCase()
-                          : reg.id.toUpperCase();
+                      final displayId = reg.id.toUpperCase();
 
                       return DataRow(
                         selected: _selectedIds.contains(reg.id),
@@ -769,7 +780,10 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                           DataCell(Text(displayId, style: const TextStyle(fontWeight: FontWeight.bold))),
                           DataCell(Text(displayFecha)),
                           DataCell(Text(displayHora)),
-                          DataCell(Text(fieldsText.isNotEmpty ? fieldsText : 'Sin campos')),
+                          ...sortedKeys.map((key) {
+                            final val = reg.extraFields[key]?.toString() ?? '-';
+                            return DataCell(Text(val));
+                          }),
                           DataCell(Row(
                             children: [
                               IconButton(
