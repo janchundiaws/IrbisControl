@@ -1,0 +1,200 @@
+<!DOCTYPE html><html class="light" lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>User Registration</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary": "#ffffff",
+                        "outline": "#76777d",
+                        "surface": "#f7f9fb",
+                        "on-error-container": "#93000a",
+                        "primary": "#000000",
+                        "tertiary-fixed-dim": "#b7c8e1",
+                        "tertiary-fixed": "#d3e4fe",
+                        "primary-fixed-dim": "#bec6e0",
+                        "inverse-on-surface": "#eff1f3",
+                        "on-tertiary-fixed": "#0b1c30",
+                        "on-surface": "#191c1e",
+                        "surface-bright": "#f7f9fb",
+                        "surface-container-highest": "#e0e3e5",
+                        "tertiary-container": "#0b1c30",
+                        "surface-dim": "#d8dadc",
+                        "error-container": "#ffdad6",
+                        "on-error": "#ffffff",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-tertiary": "#ffffff",
+                        "outline-variant": "#c6c6cd",
+                        "background": "#f7f9fb",
+                        "primary-container": "#131b2e",
+                        "on-secondary-fixed-variant": "#004395",
+                        "on-tertiary-fixed-variant": "#38485d",
+                        "secondary-fixed": "#d8e2ff",
+                        "surface-container-low": "#f2f4f6",
+                        "surface-container": "#eceef0",
+                        "primary-fixed": "#dae2fd",
+                        "inverse-surface": "#2d3133",
+                        "on-primary-fixed": "#131b2e",
+                        "inverse-primary": "#bec6e0",
+                        "surface-tint": "#565e74",
+                        "on-secondary-container": "#fefcff",
+                        "on-surface-variant": "#45464d",
+                        "surface-container-high": "#e6e8ea",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary": "#0058be",
+                        "on-background": "#191c1e",
+                        "error": "#ba1a1a",
+                        "on-primary-fixed-variant": "#3f465c",
+                        "tertiary": "#000000",
+                        "on-tertiary-container": "#75859d",
+                        "on-primary-container": "#7c839b",
+                        "on-primary": "#ffffff",
+                        "secondary-container": "#2170e4",
+                        "on-secondary-fixed": "#001a42",
+                        "surface-variant": "#e0e3e5"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "inset-card": "1rem",
+                        "stack-md": "1rem",
+                        "margin-mobile": "1rem",
+                        "gutter-md": "1rem",
+                        "stack-sm": "0.5rem",
+                        "stack-lg": "1.5rem"
+                    },
+                    "fontFamily": {
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-background min-h-screen font-body-md text-on-background">
+<!-- TopAppBar -->
+<header class="bg-surface-container-lowest dark:bg-surface-container-lowest w-full sticky top-0 border-b border-outline-variant dark:border-outline-variant flex justify-between items-center px-margin-mobile h-14 z-50 transition-colors duration-200">
+<div class="flex items-center gap-4">
+<button aria-label="Go back" class="hover:bg-surface-container dark:hover:bg-surface-container p-1.5 rounded-full transition-colors duration-200 flex items-center justify-center group">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">arrow_back</span>
+</button>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed" style="font-variation-settings: 'FILL' 1;">admin_panel_settings</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed">Irbis</h1>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="max-w-3xl mx-auto px-margin-mobile py-stack-lg">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0_2px_4px_rgba(0,0,0,0.04)] overflow-hidden">
+<!-- Header Section -->
+<div class="p-stack-lg border-b border-surface-variant bg-surface-container-lowest">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant">person_add</span>
+</div>
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-1">Nuevo Usuario</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Creación de nuevos usuarios y asiganción de rol</p>
+</div>
+</div>
+</div>
+<!-- Form Section -->
+<form class="p-stack-lg flex flex-col gap-stack-lg">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-stack-md">
+<!-- Nombres -->
+<div class="relative">
+<label class="absolute -top-2 left-3 bg-surface-container-lowest px-1 font-label-sm text-label-sm text-on-surface-variant z-10" for="first-name">Nombres</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary transition-all" id="first-name" placeholder="Juan Carlos" required="" type="text">
+</div>
+<!-- Apellidos -->
+<div class="relative">
+<label class="absolute -top-2 left-3 bg-surface-container-lowest px-1 font-label-sm text-label-sm text-on-surface-variant z-10" for="last-name">Apellidos</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary transition-all" id="last-name" placeholder="Pérez Gómez" required="" type="text">
+</div>
+<!-- Cédula -->
+<div class="relative">
+<label class="absolute -top-2 left-3 bg-surface-container-lowest px-1 font-label-sm text-label-sm text-on-surface-variant z-10" for="national-id">Cédula</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary transition-all" id="national-id" placeholder="001-0000000-0" required="" type="text">
+</div>
+<!-- Phone -->
+<div class="relative">
+<label class="absolute -top-2 left-3 bg-surface-container-lowest px-1 font-label-sm text-label-sm text-on-surface-variant z-10" for="phone">Teléfono</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary transition-all" id="phone" placeholder="+1 (555) 000-0000" type="tel">
+</div>
+<!-- Email -->
+<div class="relative md:col-span-2">
+<label class="absolute -top-2 left-3 bg-surface-container-lowest px-1 font-label-sm text-label-sm text-on-surface-variant z-10" for="email">Correo Electrónico</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary transition-all" id="email" placeholder="usuario@empresa.com" required="" type="email">
+</div>
+<!-- Role Selection -->
+<div class="relative md:col-span-2 mt-stack-sm">
+<label class="absolute -top-2 left-3 bg-surface-container-lowest px-1 font-label-sm text-label-sm text-on-surface-variant z-10" for="role">Rol de Sistema</label>
+<div class="relative">
+<select class="w-full appearance-none bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-3 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary transition-all cursor-pointer" id="role">
+<option disabled="" selected="" value="">Seleccione un rol...</option>
+<option value="admin">Administrador Global</option>
+<option value="hr">Gestor de RRHH</option>
+<option value="security">Oficial de Seguridad</option>
+<option value="user">Usuario Estándar</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Action Area -->
+<div class="flex flex-col-reverse sm:flex-row justify-end gap-stack-sm mt-stack-sm pt-stack-lg border-t border-surface-variant">
+<button class="flex-1 sm:flex-none flex justify-center items-center px-6 py-3 min-h-[44px] rounded-lg border border-outline-variant text-secondary font-label-md text-label-md hover:bg-surface-container-low transition-colors duration-200" type="button">
+                        Cancel
+                    </button>
+<button class="flex-1 sm:flex-none flex justify-center items-center gap-2 px-6 py-3 min-h-[44px] rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity duration-200 shadow-[0_2px_4px_rgba(0,0,0,0.04)]" type="submit">
+<span class="material-symbols-outlined text-[18px]">save</span>
+                        Guardar Usuario</button>
+</div>
+</form>
+</div>
+</main>
+
+
+</body></html>

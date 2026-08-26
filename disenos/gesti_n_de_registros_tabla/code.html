@@ -1,0 +1,359 @@
+<!DOCTYPE html><html class="light" lang="es" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Irbis - Gestión de Registros</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    </style>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+                "primary-fixed-dim": "#bec6e0",
+                "tertiary-fixed-dim": "#b7c8e1",
+                "on-tertiary-fixed-variant": "#38485d",
+                "on-secondary-fixed-variant": "#004395",
+                "on-primary-fixed-variant": "#3f465c",
+                "inverse-on-surface": "#eff1f3",
+                "on-error-container": "#93000a",
+                "tertiary-fixed": "#d3e4fe",
+                "secondary": "#0058be",
+                "surface-container-lowest": "#ffffff",
+                "surface-bright": "#f7f9fb",
+                "primary-fixed": "#dae2fd",
+                "primary-container": "#131b2e",
+                "primary": "#000000",
+                "inverse-surface": "#2d3133",
+                "error-container": "#ffdad6",
+                "on-secondary": "#ffffff",
+                "on-tertiary": "#ffffff",
+                "tertiary-container": "#0b1c30",
+                "on-surface-variant": "#45464d",
+                "surface-variant": "#e0e3e5",
+                "on-surface": "#191c1e",
+                "secondary-container": "#2170e4",
+                "on-background": "#191c1e",
+                "surface-container-high": "#e6e8ea",
+                "outline": "#76777d",
+                "on-primary-container": "#7c839b",
+                "inverse-primary": "#bec6e0",
+                "on-secondary-container": "#fefcff",
+                "on-secondary-fixed": "#001a42",
+                "surface-container-highest": "#e0e3e5",
+                "surface": "#f7f9fb",
+                "surface-container": "#eceef0",
+                "on-tertiary-container": "#75859d",
+                "on-error": "#ffffff",
+                "surface-dim": "#d8dadc",
+                "background": "#f7f9fb",
+                "on-tertiary-fixed": "#0b1c30",
+                "surface-tint": "#565e74",
+                "on-primary-fixed": "#131b2e",
+                "secondary-fixed": "#d8e2ff",
+                "tertiary": "#000000",
+                "on-primary": "#ffffff",
+                "surface-container-low": "#f2f4f6",
+                "error": "#ba1a1a",
+                "secondary-fixed-dim": "#adc6ff",
+                "outline-variant": "#c6c6cd"
+        },
+        "borderRadius": {
+                "DEFAULT": "0.125rem",
+                "lg": "0.25rem",
+                "xl": "0.5rem",
+                "full": "0.75rem"
+        },
+        "spacing": {
+                "stack-lg": "1.5rem",
+                "margin-mobile": "1rem",
+                "inset-card": "1rem",
+                "stack-sm": "0.5rem",
+                "stack-md": "1rem",
+                "gutter-md": "1rem"
+        },
+        "fontFamily": {
+                "headline-lg": [
+                        "Inter"
+                ],
+                "body-md": [
+                        "Inter"
+                ],
+                "label-md": [
+                        "Inter"
+                ],
+                "body-lg": [
+                        "Inter"
+                ],
+                "label-sm": [
+                        "Inter"
+                ],
+                "headline-md": [
+                        "Inter"
+                ]
+        },
+        "fontSize": {
+                "headline-lg": [
+                        "28px",
+                        {
+                                "lineHeight": "34px",
+                                "letterSpacing": "-0.02em",
+                                "fontWeight": "700"
+                        }
+                ],
+                "body-md": [
+                        "14px",
+                        {
+                                "lineHeight": "20px",
+                                "fontWeight": "400"
+                        }
+                ],
+                "label-md": [
+                        "12px",
+                        {
+                                "lineHeight": "16px",
+                                "letterSpacing": "0.05em",
+                                "fontWeight": "600"
+                        }
+                ],
+                "body-lg": [
+                        "16px",
+                        {
+                                "lineHeight": "24px",
+                                "fontWeight": "400"
+                        }
+                ],
+                "label-sm": [
+                        "11px",
+                        {
+                                "lineHeight": "14px",
+                                "fontWeight": "500"
+                        }
+                ],
+                "headline-md": [
+                        "20px",
+                        {
+                                "lineHeight": "28px",
+                                "letterSpacing": "-0.01em",
+                                "fontWeight": "600"
+                        }
+                ]
+        }
+},
+    },
+  }
+</script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+    /* Optional: custom scrollbar for the table container */
+    .table-container::-webkit-scrollbar {
+        height: 6px;
+    }
+    .table-container::-webkit-scrollbar-track {
+        background: transparent; 
+    }
+    .table-container::-webkit-scrollbar-thumb {
+        background-color: #c6c6cd; 
+        border-radius: 10px;
+    }
+  </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" data-snapdom="injected-import"></head>
+<body class="bg-background text-on-background antialiased min-h-screen flex flex-col pt-14 pb-16">
+<!-- TopAppBar -->
+<header class="bg-surface fixed top-0 w-full z-50 border-b border-outline-variant flex justify-between items-center px-margin-mobile h-14 w-full"><div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary font-bold active:scale-95 duration-100 hover:bg-surface-container-high transition-colors p-1 rounded-full cursor-pointer">admin_panel_settings</span>
+<h1 class="font-headline-lg text-headline-lg font-bold text-primary">Irbis</h1>
+</div>
+<div class="flex items-center gap-4">
+<div class="font-headline-md text-headline-md text-primary hidden md:block">Gestión de Registros</div>
+<button class="material-symbols-outlined text-on-surface-variant p-2 hover:bg-surface-variant rounded-full transition-colors">
+notifications
+</button>
+</div></header>
+<!-- Main Content Canvas -->
+<main class="flex-grow flex flex-col p-margin-mobile gap-stack-lg max-w-7xl mx-auto w-full overflow-hidden">
+<!-- Filter Section (Bento Style Card) -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-inset-card shadow-sm flex flex-col md:flex-row gap-stack-md flex-shrink-0">
+<div class="flex-1 flex flex-col gap-stack-sm">
+<label class="font-label-md text-label-md text-on-surface-variant" for="user-filter">Usuario</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">person</span>
+<select class="w-full pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface focus:ring-2 focus:ring-secondary-container focus:border-secondary-container appearance-none" id="user-filter">
+<option>Todos los usuarios</option>
+<option>Admin - A. Torres</option>
+<option>Operador - J. Gomez</option>
+<option>Auditor - M. Silva</option>
+</select>
+</div>
+</div>
+<div class="flex-1 flex flex-col gap-stack-sm">
+<label class="font-label-md text-label-md text-on-surface-variant" for="date-filter">Rango de Fechas</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">calendar_today</span>
+<select class="w-full pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface focus:ring-2 focus:ring-secondary-container focus:border-secondary-container appearance-none" id="date-filter">
+<option>Últimos 7 días</option>
+<option>Hoy</option>
+<option>Últimos 30 días</option>
+<option>Rango personalizado...</option>
+</select>
+</div>
+</div>
+<div class="flex items-end">
+<button class="w-full md:w-auto h-11 px-6 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-tertiary-container transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">filter_list</span>
+                    Aplicar
+                </button>
+</div>
+</section>
+<!-- Data Table Section -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden flex-grow flex flex-col">
+<div class="overflow-x-auto table-container">
+<table class="w-full text-left border-collapse min-w-max">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant font-label-md text-label-md text-on-surface-variant uppercase">
+<th class="px-4 py-3 sticky left-0 bg-surface-container-low z-10 whitespace-nowrap">ID</th>
+<th class="px-4 py-3 whitespace-nowrap">Estado</th>
+<th class="px-4 py-3 whitespace-nowrap">Fecha / Hora</th>
+<th class="px-4 py-3 whitespace-nowrap">Dato 1</th>
+<th class="px-4 py-3 whitespace-nowrap">Dato 2</th>
+<th class="px-4 py-3 whitespace-nowrap">Dato 3</th>
+<th class="px-4 py-3 whitespace-nowrap">Dato 4</th>
+<th class="px-4 py-3 min-w-[250px]">Dato 5 (Detalle)</th>
+<th class="px-4 py-3 whitespace-nowrap">Origen</th>
+<th class="px-4 py-3 text-right">Acciones</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface divide-y divide-outline-variant">
+<!-- Row 1 - Error State -->
+<tr class="hover:bg-surface-container-lowest transition-colors group">
+<td class="px-4 py-3 sticky left-0 bg-surface-container-lowest group-hover:bg-surface-variant/50 font-semibold z-10 transition-colors">REQ-8902</td>
+<td class="px-4 py-3">
+<span class="bg-error-container text-on-error-container font-label-sm text-label-sm px-2 py-1 rounded-full inline-flex items-center gap-1 whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]">warning</span> Error
+                                </span>
+</td>
+<td class="px-4 py-3 text-on-surface-variant whitespace-nowrap">14/05/24 08:30</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">Servidor</span><span class="font-semibold">SRV-MAIN-01</span></div>
+</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">Módulo</span><span class="">Autenticación</span></div>
+</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">Código</span><span class="text-error font-mono">ERR-503</span></div>
+</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">Impacto</span><span class="">Crítico</span></div>
+</td>
+<td class="px-4 py-3">Fallo de conexión con la base de datos central. Timeout excedido tras 30s.</td>
+<td class="px-4 py-3 text-on-surface-variant whitespace-nowrap flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">api</span> Gateway API
+                            </td>
+<td class="px-4 py-3 text-right">
+<button class="text-secondary hover:text-secondary-container transition-colors inline-flex items-center justify-center p-1 rounded-full hover:bg-surface-variant">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</td>
+</tr>
+<!-- Row 2 - Success State -->
+<tr class="hover:bg-surface-container-lowest transition-colors group">
+<td class="px-4 py-3 sticky left-0 bg-surface-container-lowest group-hover:bg-surface-variant/50 font-semibold z-10 transition-colors">REQ-8901</td>
+<td class="px-4 py-3">
+<span class="bg-[#dcfce7] text-[#166534] font-label-sm text-label-sm px-2 py-1 rounded-full inline-flex items-center gap-1 whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]">check_circle</span> Aprobado
+                                </span>
+</td>
+<td class="px-4 py-3 text-on-surface-variant whitespace-nowrap">14/05/24 08:25</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">Usuario</span><span class="font-semibold">A. Torres</span></div>
+</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">Rol</span><span class="">Administrador</span></div>
+</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">IP</span><span class="font-mono">192.168.1.45</span></div>
+</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">Método</span><span class="">MFA / Token</span></div>
+</td>
+<td class="px-4 py-3">Panel de Control Financiero (Lectura/Escritura)</td>
+<td class="px-4 py-3 text-on-surface-variant whitespace-nowrap flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">login</span> Portal Web
+                            </td>
+<td class="px-4 py-3 text-right">
+<button class="text-secondary hover:text-secondary-container transition-colors inline-flex items-center justify-center p-1 rounded-full hover:bg-surface-variant">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</td>
+</tr>
+<!-- Row 3 - Warning State -->
+<tr class="hover:bg-surface-container-lowest transition-colors group">
+<td class="px-4 py-3 sticky left-0 bg-surface-container-lowest group-hover:bg-surface-variant/50 font-semibold z-10 transition-colors">REQ-8899</td>
+<td class="px-4 py-3">
+<span class="bg-[#fef08a] text-[#854d0e] font-label-sm text-label-sm px-2 py-1 rounded-full inline-flex items-center gap-1 whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]">error_outline</span> Alerta
+                                </span>
+</td>
+<td class="px-4 py-3 text-on-surface-variant whitespace-nowrap">14/05/24 07:12</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">Usuario</span><span class="font-semibold">Desconocido</span></div>
+</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">Objetivo</span><span class="">Directorio Activo</span></div>
+</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">IP</span><span class="font-mono text-[#854d0e]">45.22.11.90</span></div>
+</td>
+<td class="px-4 py-3">
+<div class="flex flex-col"><span class="font-label-sm text-on-surface-variant">Intentos</span><span class="">5 Fallidos</span></div>
+</td>
+<td class="px-4 py-3">Bloqueo temporal de IP por 30 minutos según política de seguridad.</td>
+<td class="px-4 py-3 text-on-surface-variant whitespace-nowrap flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">shield</span> Firewall
+                            </td>
+<td class="px-4 py-3 text-right">
+<button class="text-secondary hover:text-secondary-container transition-colors inline-flex items-center justify-center p-1 rounded-full hover:bg-surface-variant">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="p-4 border-t border-outline-variant flex justify-center bg-surface-container-lowest">
+<button class="px-6 py-2 border border-outline-variant rounded-lg font-label-md text-label-md text-secondary hover:bg-surface-variant transition-colors">
+                    Cargar Más Registros
+                </button>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="md:hidden bg-surface-container-lowest font-label-sm text-label-sm fixed bottom-0 w-full z-50 border-t border-outline-variant flex justify-around items-center h-16 pb-safe px-4">
+  <a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150 w-full h-full" href="#">
+    <span class="material-symbols-outlined mb-1" data-icon="grid_view">grid_view</span>
+    <span class="">Dashboard</span>
+  </a>
+  <a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150 w-full h-full" href="#">
+    <span class="material-symbols-outlined mb-1" data-icon="group">group</span>
+    <span class="">Usuarios</span>
+  </a>
+  <a class="flex flex-col items-center justify-center text-secondary font-semibold hover:bg-surface-container-low active:scale-95 transition-transform duration-150 w-full h-full relative" href="#">
+    <div class="absolute inset-0 bg-secondary/10 rounded-full w-12 h-8 top-1/2 left-1/2 -translate-x-1/2 -translate-y-[80%] -z-10"></div>
+    <span class="material-symbols-outlined filled mb-1 text-secondary" data-icon="table_rows" style="font-variation-settings: 'FILL' 1;">table_rows</span>
+    <span class="">Registros</span>
+  </a>
+  <a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150 w-full h-full" href="#">
+    <span class="material-symbols-outlined mb-1" data-icon="settings">settings</span>
+    <span class="">Ajustes</span>
+  </a>
+</nav>
+
+
+
+
+</body></html>
