@@ -215,7 +215,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
                   _loadUsers();
                 },
                 icon: const Icon(Icons.person_add_alt_1_outlined, size: 16),
-                label: const Text('Add User'),
+                label: const Text('Agregar Usuario'),
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(120, 40),
                 ),

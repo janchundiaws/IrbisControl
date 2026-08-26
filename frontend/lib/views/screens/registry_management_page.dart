@@ -141,6 +141,37 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
     }).toList();
   }
 
+  List<Map<String, dynamic>> parseCSV(String csvText) {
+    final lines = csvText.split('\n');
+    if (lines.isEmpty || lines[0].trim().isEmpty) return [];
+    
+    final headers = lines[0].split(',').map((h) => h.trim()).toList();
+    final List<Map<String, dynamic>> parsed = [];
+    
+    for (int i = 1; i < lines.length; i++) {
+      final line = lines[i].trim();
+      if (line.isEmpty) continue;
+      
+      final values = line.split(',').map((v) => v.trim()).toList();
+      if (values.length != headers.length) continue;
+      
+      final Map<String, dynamic> row = {};
+      for (int j = 0; j < headers.length; j++) {
+        final header = headers[j];
+        final valStr = values[j];
+        
+        final numVal = double.tryParse(valStr);
+        if (numVal != null) {
+          row[header] = numVal;
+        } else {
+          row[header] = valStr;
+        }
+      }
+      parsed.add(row);
+    }
+    return parsed;
+  }
+
   void _initFormControllersForEditing(RegistryModel registry) {
     _fieldControllers.clear();
     registry.extraFields.forEach((key, value) {
@@ -234,6 +265,259 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+
+  void _showImportCSVModal() {
+    final csvController = TextEditingController();
+    List<Map<String, dynamic>> parsedList = [];
+    String? importMessage;
+    bool isImportSuccess = false;
+
+    final user = _authController.currentUser;
+    final userType = user?.tipo ?? 'barco';
+    
+    String getTemplate(String type) {
+      if (type == 'barco') {
+        return 'fecha,hora,origen,nombre_embarcacion,babor,estribor\n'
+               '12-12-2022,12:12,Barco,janchundia barco54,12,12\n'
+               '12-12-2022,12:12,Barco,janchundia barco11,12,12';
+      } else if (type == 'auto') {
+        return 'fecha,hora,origen,placa,marca,color\n'
+               '12-12-2022,12:12,Auto,PBA-1234,Toyota,Rojo\n'
+               '12-12-2022,12:12,Auto,PBA-5678,Hyundai,Azul';
+      } else {
+        return 'fecha,hora,origen,ruc,razon_social,sucursal\n'
+               '12-12-2022,12:12,Empresa,0991234567001,Irbis Corp,Guayaquil\n'
+               '12-12-2022,12:12,Empresa,1791234567001,Tech Solutions,Quito';
+      }
+    }
+
+    csvController.text = getTemplate(userType);
+    parsedList = parseCSV(csvController.text);
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            
+            void updatePreview() {
+              setModalState(() {
+                parsedList = parseCSV(csvController.text);
+              });
+            }
+
+            final previewHeaders = parsedList.isNotEmpty ? parsedList.first.keys.toList() : [];
+
+            return AlertDialog(
+              backgroundColor: AppColors.surfaceContainerLowest,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+              ),
+              title: const Row(
+                children: [
+                  Icon(Icons.upload_file, color: AppColors.primary),
+                  SizedBox(width: 8),
+                  Text(
+                    'Importar Registros (CSV)',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: 600,
+                height: 500,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (importMessage != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: isImportSuccess ? const Color(0xFFD1FAE5) : AppColors.errorContainer,
+                          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                        ),
+                        child: Text(
+                          importMessage!,
+                          style: TextStyle(
+                            color: isImportSuccess ? const Color(0xFF065F46) : AppColors.onErrorContainer,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    
+                    const Text(
+                      'Pegue su contenido CSV a continuación. La primera fila se interpretará como cabecera.',
+                      style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 8),
+                    
+                    Row(
+                      children: [
+                        const Text('Cargar plantilla:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: () {
+                            csvController.text = getTemplate('barco');
+                            updatePreview();
+                          },
+                          child: const Text('Barco', style: TextStyle(fontSize: 11)),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            csvController.text = getTemplate('auto');
+                            updatePreview();
+                          },
+                          child: const Text('Auto', style: TextStyle(fontSize: 11)),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            csvController.text = getTemplate('empresa');
+                            updatePreview();
+                          },
+                          child: const Text('Empresa', style: TextStyle(fontSize: 11)),
+                        ),
+                      ],
+                    ),
+                    
+                    TextField(
+                      controller: csvController,
+                      maxLines: 5,
+                      style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                      decoration: const InputDecoration(
+                        hintText: 'columna1,columna2,...\nvalor1,valor2,...',
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (_) => updatePreview(),
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    const Text(
+                      'Vista Previa de Importación:',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.primary),
+                    ),
+                    const SizedBox(height: 6),
+                    
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(color: AppColors.outlineVariant),
+                          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                        ),
+                        child: parsedList.isEmpty
+                            ? const Center(
+                                child: Text(
+                                  'Ningún registro válido para importar.',
+                                  style: TextStyle(color: AppColors.outline, fontSize: 12),
+                                ),
+                              )
+                            : SingleChildScrollView(
+                                scrollDirection: Axis.vertical,
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: DataTable(
+                                    headingRowHeight: 32,
+                                    dataRowMinHeight: 28,
+                                    dataRowMaxHeight: 28,
+                                    columns: previewHeaders.map((header) {
+                                      return DataColumn(
+                                        label: Text(
+                                          header.toUpperCase(),
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                                        ),
+                                      );
+                                    }).toList(),
+                                    rows: parsedList.map((row) {
+                                      return DataRow(
+                                        cells: previewHeaders.map((header) {
+                                          return DataCell(
+                                            Text(
+                                              row[header]?.toString() ?? '',
+                                              style: const TextStyle(fontSize: 11),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancelar'),
+                ),
+                ListenableBuilder(
+                  listenable: _registryController,
+                  builder: (context, _) {
+                    final loading = _registryController.isLoading;
+                    return ElevatedButton(
+                      onPressed: loading || parsedList.isEmpty
+                          ? null
+                          : () async {
+                              final targetUserId = user?.rol == 'administrador'
+                                  ? (_selectedUserIdForAdmin ?? user?.id)
+                                  : user?.id;
+
+                              final payload = parsedList.map((item) {
+                                if (user?.rol == 'administrador' && targetUserId != null) {
+                                  return {...item, 'usuario_id': targetUserId};
+                                }
+                                return item;
+                              }).toList();
+
+                              try {
+                                setModalState(() {
+                                  // Local loading indicator triggered by createRegistryList
+                                });
+                                
+                                final response = await _registryController.createRegistryList(payload);
+                                
+                                setModalState(() {
+                                  isImportSuccess = response.success;
+                                  importMessage = response.mensaje;
+                                });
+                                
+                                if (response.success) {
+                                  _loadRegistry();
+                                  Future.delayed(const Duration(milliseconds: 800), () {
+                                    if (mounted) {
+                                      Navigator.pop(context);
+                                    }
+                                  });
+                                }
+                              } catch (e) {
+                                setModalState(() {
+                                  isImportSuccess = false;
+                                  importMessage = 'Error al importar: $e';
+                                });
+                              }
+                            },
+                      child: loading
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Text('Importar'),
+                    );
+                  },
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -506,13 +790,27 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              ElevatedButton.icon(
-                onPressed: () => _showRegistryFormModal(),
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('Crear Registro'),
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(130, 40),
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _showImportCSVModal(),
+                    icon: const Icon(Icons.upload_file, size: 16),
+                    label: const Text('Importar Registros'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(150, 40),
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () => _showRegistryFormModal(),
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('Crear Registro'),
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(130, 40),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

@@ -52,6 +52,36 @@ class RegistryController extends ChangeNotifier {
     }
   }
 
+  // Crea una lista de registros (importación masiva)
+  Future<ApiResponse> createRegistryList(List<Map<String, dynamic>> payload) async {
+    _isLoading = true;
+    notifyListeners();
+    
+    final token = AuthController().token;
+    try {
+      final response = await http.post(
+        Uri.parse('${AppConstants.baseUrl}/registros'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(payload),
+      );
+      
+      final apiResponse = ApiResponse.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+      return apiResponse;
+    } catch (e) {
+      return ApiResponse(
+        success: false,
+        codigo: 500,
+        mensaje: 'Error de conexión: $e',
+      );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   // Obtiene los registro filtrados por el id del usuario 
   Future<ApiResponse> getRegistry(String usuarioId) async {
     _isLoading = true;
@@ -121,6 +151,41 @@ class RegistryController extends ChangeNotifier {
         }
       } else {
         _currentRegistry = null;
+        _registries = [];
+      }
+      return apiResponse;
+    } catch (e) {
+      return ApiResponse(
+        success: false,
+        codigo: 500,
+        mensaje: 'Error de conexión: $e',
+      );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Obtiene todos los registros del sistema (para administradores)
+  Future<ApiResponse> getAllRegistries() async {
+    _isLoading = true;
+    notifyListeners();
+    
+    final token = AuthController().token;
+    try {
+      final response = await http.get(
+        Uri.parse('${AppConstants.baseUrl}/registros'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+      
+      final apiResponse = ApiResponse.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+      if (apiResponse.success && apiResponse.data != null && apiResponse.data is List) {
+        final list = apiResponse.data as List;
+        _registries = list.map((item) => RegistryModel.fromJson(item)).toList();
+      } else {
         _registries = [];
       }
       return apiResponse;
