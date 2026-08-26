@@ -15,11 +15,13 @@ class AuthController extends ChangeNotifier {
   UserModel? _currentUser;
   String? _token;
   bool _isLoading = false;
+  List<UserModel> _users = [];
 
   UserModel? get currentUser => _currentUser;
   String? get token => _token;
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _token != null;
+  List<UserModel> get users => _users;
 
   // Carga sesión persistente inicial
   Future<void> init() async {
@@ -77,8 +79,11 @@ class AuthController extends ChangeNotifier {
     String apellido,
     String cedula,
     String tipo,
-    String password,
-  ) async {
+    String password, {
+    String? correo,
+    String? direccion,
+    String? rol,
+  }) async {
     _isLoading = true;
     notifyListeners();
     
@@ -92,10 +97,91 @@ class AuthController extends ChangeNotifier {
           'cedula': cedula,
           'tipo': tipo,
           'password': password,
+          if (correo != null) 'correo': correo,
+          if (direccion != null) 'direccion': direccion,
+          if (rol != null) 'rol': rol,
         }),
-      );
-      
+      );      
       return ApiResponse.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+    } catch (e) {
+      return ApiResponse(
+        success: false,
+        codigo: 500,
+        mensaje: 'Error de conexión: $e',
+      );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Obtiene todos los usuarios
+  Future<ApiResponse> getAllUsers() async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final response = await http.get(
+        Uri.parse('${AppConstants.baseUrl}/auth/usuarios'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $_token',
+        },
+      );
+
+      final apiResponse = ApiResponse.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+      if (apiResponse.success && apiResponse.data != null && apiResponse.data is List) {
+        final list = apiResponse.data as List;
+        _users = list.map((item) => UserModel.fromJson(item)).toList();
+      } else {
+        _users = [];
+      }
+      return apiResponse;
+    } catch (e) {
+      return ApiResponse(
+        success: false,
+        codigo: 500,
+        mensaje: 'Error de conexión: $e',
+      );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Modifica un usuario existente
+  Future<ApiResponse> updateUser(String userId, Map<String, dynamic> data) async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final response = await http.put(
+        Uri.parse('${AppConstants.baseUrl}/auth/usuarios/$userId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $_token',
+        },
+        body: jsonEncode(data),
+      );
+
+      final apiResponse = ApiResponse.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+      if (apiResponse.success && apiResponse.data != null) {
+        final updated = UserModel.fromJson(apiResponse.data);
+        
+        // Actualizar el usuario logueado en memoria si se modificó a sí mismo
+        if (_currentUser != null && _currentUser!.id == userId) {
+          _currentUser = updated;
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('current_user', jsonEncode(_currentUser!.toJson()));
+        }
+
+        // Actualizar el usuario en la lista
+        final index = _users.indexWhere((u) => u.id == userId);
+        if (index != -1) {
+          _users[index] = updated;
+        }
+      }
+      return apiResponse;
     } catch (e) {
       return ApiResponse(
         success: false,
@@ -112,6 +198,7 @@ class AuthController extends ChangeNotifier {
   Future<void> logout() async {
     _token = null;
     _currentUser = null;
+    _users = [];
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('jwt_token');
     await prefs.remove('current_user');

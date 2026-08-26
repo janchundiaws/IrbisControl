@@ -40,9 +40,12 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
   final _nombresController = TextEditingController();
   final _apellidosController = TextEditingController();
   final _cedulaController = TextEditingController();
+  final _correoController = TextEditingController();
+  final _direccionController = TextEditingController();
   final _passwordController = TextEditingController();
   
   String? _selectedTipo;
+  String? _selectedRol;
   String? _infoMessage;
   bool _isSuccess = false;
 
@@ -51,6 +54,8 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
     _nombresController.dispose();
     _apellidosController.dispose();
     _cedulaController.dispose();
+    _correoController.dispose();
+    _direccionController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -64,7 +69,13 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedTipo == null) {
       setState(() {
-        _infoMessage = 'Por favor seleccione un Tipo de Usuario / Rol';
+        _infoMessage = 'Por favor seleccione un Tipo de Registro';
+      });
+      return;
+    }
+    if (_selectedRol == null) {
+      setState(() {
+        _infoMessage = 'Por favor seleccione un Rol de Acceso';
       });
       return;
     }
@@ -76,6 +87,9 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
       _cedulaController.text.trim(),
       _selectedTipo!,
       _passwordController.text,
+      correo: _correoController.text.trim().isEmpty ? null : _correoController.text.trim(),
+      direccion: _direccionController.text.trim().isEmpty ? null : _direccionController.text.trim(),
+      rol: _selectedRol,
     );
 
     setState(() {
@@ -88,8 +102,11 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
       _nombresController.clear();
       _apellidosController.clear();
       _cedulaController.clear();
+      _correoController.clear();
+      _direccionController.clear();
       _passwordController.clear();
       _selectedTipo = null;
+      _selectedRol = null;
       
       // Regresar después de un breve delay
       Future.delayed(const Duration(seconds: 2), () {
@@ -236,7 +253,7 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
                             const SizedBox(height: 20),
                           ],
 
-                          // Inputs Grid (Apilados verticalmente o en columnas según espacio)
+                          // Inputs Grid
                           Stack(
                             clipBehavior: Clip.none,
                             children: [
@@ -295,6 +312,35 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
                             clipBehavior: Clip.none,
                             children: [
                               TextFormField(
+                                controller: _correoController,
+                                keyboardType: TextInputType.emailAddress,
+                                decoration: const InputDecoration(
+                                  hintText: 'ejemplo@correo.com',
+                                ),
+                              ),
+                              const _LoginFieldLabel(label: 'Correo'),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              TextFormField(
+                                controller: _direccionController,
+                                decoration: const InputDecoration(
+                                  hintText: 'Av. Juan Tanca Marengo, KM 4.5',
+                                ),
+                              ),
+                              const _LoginFieldLabel(label: 'Dirección'),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              TextFormField(
                                 controller: _passwordController,
                                 obscureText: true,
                                 validator: (value) {
@@ -311,7 +357,7 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
                           ),
                           const SizedBox(height: 24),
 
-                          // Dropdown de selección de Tipo de Registro / Rol
+                          // Dropdown de selección de Tipo de Registro
                           Stack(
                             clipBehavior: Clip.none,
                             children: [
@@ -337,10 +383,40 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
                                   });
                                 },
                                 decoration: const InputDecoration(
-                                  hintText: 'Seleccione un tipo de usuario...',
+                                  hintText: 'Seleccione un tipo de registro...',
                                 ),
                               ),
-                              const _LoginFieldLabel(label: 'Tipo / Rol de Sistema'),
+                              const _LoginFieldLabel(label: 'Tipo de Registro'),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+
+                          // Dropdown de selección de Rol de Acceso
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              DropdownButtonFormField<String>(
+                                value: _selectedRol,
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'basico',
+                                    child: Text('Básico'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'administrador',
+                                    child: Text('Administrador'),
+                                  ),
+                                ],
+                                onChanged: (val) {
+                                  setState(() {
+                                    _selectedRol = val;
+                                  });
+                                },
+                                decoration: const InputDecoration(
+                                  hintText: 'Seleccione el rol de acceso...',
+                                ),
+                              ),
+                              const _LoginFieldLabel(label: 'Rol de Usuario'),
                             ],
                           ),
                           const SizedBox(height: 28),

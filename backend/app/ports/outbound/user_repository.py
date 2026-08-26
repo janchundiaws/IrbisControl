@@ -14,3 +14,11 @@ class UserRepository(ABC):
     @abstractmethod
     async def create(self, user: Usuario) -> Usuario:
         pass
+
+    @abstractmethod
+    async def get_all(self) -> list[Usuario]:
+        pass
+
+    @abstractmethod
+    async def update(self, user: Usuario) -> Usuario:
+        pass

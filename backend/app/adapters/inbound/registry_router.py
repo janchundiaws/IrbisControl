@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.adapters.inbound.dtos import ApiResponse, DeleteRegistriesDTO
 from app.adapters.inbound.dependencies import get_registry_usecase, get_current_user
 from app.ports.inbound.registry_usecase import RegistryUseCase
-from app.domain.models import Usuario
+from app.domain.models import Usuario, UserRole
 
 router = APIRouter(prefix="/registros", tags=["Gestión de Registros"])
 
@@ -110,5 +110,33 @@ async def delete_registries(
         codigo=status.HTTP_200_OK,
         mensaje=f"Se eliminaron {deleted_count} registros correctamente",
         data={"deleted_count": deleted_count}
+    )
+
+@router.get("/admin/{usuario_id}", response_model=ApiResponse)
+async def get_registry_by_user_as_admin(
+    usuario_id: str,
+    current_user: Usuario = Depends(get_current_user),
+    registry_usecase: RegistryUseCase = Depends(get_registry_usecase)
+):
+    if current_user.rol != UserRole.ADMINISTRADOR:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes permiso para realizar esta consulta de administrador"
+        )
+    db_registries = await registry_usecase.get_registry_by_user_id(usuario_id)
+    response_data = []
+    for reg in db_registries:
+        reg_dict = {
+            "id": reg.id,
+            "usuario_id": reg.usuario_id,
+            "fecha_registro": reg.fecha_registro,
+            **reg.model_extra
+        }
+        response_data.append(reg_dict)
+    return ApiResponse(
+        success=True,
+        codigo=status.HTTP_200_OK,
+        mensaje="Registros recuperados por administrador con éxito",
+        data=response_data
     )
 

@@ -94,6 +94,48 @@ class RegistryController extends ChangeNotifier {
     }
   }
 
+  // Obtiene los registros filtrados por el id del usuario (como administrador)
+  Future<ApiResponse> getRegistryAdmin(String usuarioId) async {
+    _isLoading = true;
+    notifyListeners();
+    
+    final token = AuthController().token;
+    try {
+      final response = await http.get(
+        Uri.parse('${AppConstants.baseUrl}/registros/admin/$usuarioId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+      
+      final apiResponse = ApiResponse.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+      if (apiResponse.success && apiResponse.data != null) {
+        if (apiResponse.data is List) {
+          final list = apiResponse.data as List;
+          _registries = list.map((item) => RegistryModel.fromJson(item)).toList();
+          _currentRegistry = _registries.isNotEmpty ? _registries.last : null;
+        } else {
+          _currentRegistry = RegistryModel.fromJson(apiResponse.data);
+          _registries = [_currentRegistry!];
+        }
+      } else {
+        _currentRegistry = null;
+        _registries = [];
+      }
+      return apiResponse;
+    } catch (e) {
+      return ApiResponse(
+        success: false,
+        codigo: 500,
+        mensaje: 'Error de conexión: $e',
+      );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   // Actualiza el registro de un usuario específico
   Future<ApiResponse> updateRegistry(String usuarioId, Map<String, dynamic> data) async {
     _isLoading = true;
@@ -115,6 +157,35 @@ class RegistryController extends ChangeNotifier {
         _currentRegistry = RegistryModel.fromJson(apiResponse.data);
       }
       return apiResponse;
+    } catch (e) {
+      return ApiResponse(
+        success: false,
+        codigo: 500,
+        mensaje: 'Error de conexión: $e',
+      );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Elimina registros por una lista de ids
+  Future<ApiResponse> deleteRegistries(List<String> ids) async {
+    _isLoading = true;
+    notifyListeners();
+    
+    final token = AuthController().token;
+    try {
+      final response = await http.post(
+        Uri.parse('${AppConstants.baseUrl}/registros/eliminar'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'ids': ids}),
+      );
+      
+      return ApiResponse.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
     } catch (e) {
       return ApiResponse(
         success: false,

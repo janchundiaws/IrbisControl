@@ -5,6 +5,10 @@ class UserModel {
   final String cedula;
   final String tipo; // barco, auto, empresa, etc.
   final bool activo;
+  final String rol; // basico, administrador
+  final String? correo;
+  final String? direccion;
+  final String passwordHash;
 
   UserModel({
     required this.id,
@@ -13,6 +17,10 @@ class UserModel {
     required this.cedula,
     required this.tipo,
     required this.activo,
+    required this.rol,
+    this.correo,
+    this.direccion,
+    required this.passwordHash,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -23,6 +31,10 @@ class UserModel {
       cedula: json['cedula'] ?? '',
       tipo: json['tipo'] ?? 'user',
       activo: json['activo'] ?? true,
+      rol: json['rol'] ?? 'basico',
+      correo: json['correo'],
+      direccion: json['direccion'],
+      passwordHash: json['password_hash'] ?? '',
     );
   }
 
@@ -34,6 +46,10 @@ class UserModel {
       'cedula': cedula,
       'tipo': tipo,
       'activo': activo,
+      'rol': rol,
+      if (correo != null) 'correo': correo,
+      if (direccion != null) 'direccion': direccion,
+      'password_hash': passwordHash,
     };
   }
 

@@ -31,3 +31,16 @@ class UserMongoRepository(UserRepository):
         result = await self.collection.insert_one(user_dict)
         user.id = str(result.inserted_id)
         return user
+
+    async def get_all(self) -> list[Usuario]:
+        cursor = self.collection.find()
+        docs = await cursor.to_list(length=1000)
+        return [self._to_entity(doc) for doc in docs]
+
+    async def update(self, user: Usuario) -> Usuario:
+        user_dict = user.model_dump(exclude={"id"})
+        await self.collection.replace_one(
+            {"_id": ObjectId(user.id)},
+            user_dict
+        )
+        return user

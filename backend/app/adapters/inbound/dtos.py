@@ -1,9 +1,11 @@
 from typing import Dict, Any, Optional, List
 from pydantic import BaseModel, Field, ConfigDict
-from app.domain.models import UserType
+from app.domain.models import UserType, UserRole
 
 class DeleteRegistriesDTO(BaseModel):
     ids: List[str]
+
+    model_config = ConfigDict(from_attributes=True)
 
 class ApiResponse(BaseModel):
     success: bool
@@ -17,6 +19,9 @@ class UserRegisterDTO(BaseModel):
     cedula: str = Field(..., min_length=5, max_length=20)
     tipo: UserType
     password: str = Field(..., min_length=6)
+    correo: Optional[str] = None
+    direccion: Optional[str] = None
+    rol: UserRole = UserRole.BASICO
 
 class UserLoginDTO(BaseModel):
     cedula: str = Field(...)
@@ -33,6 +38,10 @@ class UserResponseDTO(BaseModel):
     cedula: str
     tipo: UserType
     activo: bool
+    correo: Optional[str] = None
+    direccion: Optional[str] = None
+    rol: UserRole
+    password_hash: str
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -58,3 +67,14 @@ class ConfiguracionResponseDTO(BaseModel):
     reporte_3: Dict[str, Any]
 
     model_config = ConfigDict(from_attributes=True)
+
+class UserUpdateDTO(BaseModel):
+    nombre: Optional[str] = None
+    apellido: Optional[str] = None
+    cedula: Optional[str] = None
+    tipo: Optional[UserType] = None
+    activo: Optional[bool] = None
+    correo: Optional[str] = None
+    direccion: Optional[str] = None
+    rol: Optional[UserRole] = None
+    password: Optional[str] = None

@@ -8,13 +8,20 @@ class UserType(str, Enum):
     AUTO = "auto"
     EMPRESA = "empresa"
 
+class UserRole(str, Enum):
+    BASICO = "basico"
+    ADMINISTRADOR = "administrador"
+
 class Usuario(BaseModel):
     id: Optional[str] = None
     nombre: str
     apellido: str
     cedula: str
     tipo: UserType
+    rol: UserRole = UserRole.BASICO
     activo: bool = True
+    correo: Optional[str] = None
+    direccion: Optional[str] = None
     password_hash: str
 
 class Registro(BaseModel):
@@ -23,9 +30,6 @@ class Registro(BaseModel):
     id: Optional[str] = None
     usuario_id: str
     fecha_registro: Optional[datetime] = None
-
-    # Nota: Los campos dinámicos serán procesados por Pydantic y guardados directamente
-    # gracias a 'extra="allow"'.
 
 class Configuracion(BaseModel):
     id: Optional[str] = None
@@ -36,7 +40,7 @@ class Configuracion(BaseModel):
 
 # Reglas del Dominio para campos mínimos requeridos según el tipo de registro
 REQUIRED_FIELDS_BY_TYPE = {
-    UserType.BARCO: {"origen","nombre_embarcacion", "matricula", "eslora"},
-    UserType.AUTO: {"origen","placa", "marca", "modelo"},
-    UserType.EMPRESA: {"origen","ruc", "razon_social", "direccion"}
+    UserType.BARCO: {"fecha","hora","origen","nombre_embarcacion"},
+    UserType.AUTO: {"fecha","hora","origen","placa"},
+    UserType.EMPRESA: {"fecha","hora","origen","ruc"}
 }
