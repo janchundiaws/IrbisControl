@@ -13,9 +13,11 @@ class RegistryController extends ChangeNotifier {
 
   bool _isLoading = false;
   RegistryModel? _currentRegistry;
+  List<RegistryModel> _registries = [];
 
   bool get isLoading => _isLoading;
   RegistryModel? get currentRegistry => _currentRegistry;
+  List<RegistryModel> get registries => _registries;
 
   // Crea un nuevo registro
   Future<ApiResponse> createRegistry(Map<String, dynamic> data) async {
@@ -50,7 +52,7 @@ class RegistryController extends ChangeNotifier {
     }
   }
 
-  // Obtiene el registro de un usuario específico
+  // Obtiene los registro filtrados por el id del usuario 
   Future<ApiResponse> getRegistry(String usuarioId) async {
     _isLoading = true;
     notifyListeners();
@@ -67,9 +69,17 @@ class RegistryController extends ChangeNotifier {
       
       final apiResponse = ApiResponse.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
       if (apiResponse.success && apiResponse.data != null) {
-        _currentRegistry = RegistryModel.fromJson(apiResponse.data);
+        if (apiResponse.data is List) {
+          final list = apiResponse.data as List;
+          _registries = list.map((item) => RegistryModel.fromJson(item)).toList();
+          _currentRegistry = _registries.isNotEmpty ? _registries.last : null;
+        } else {
+          _currentRegistry = RegistryModel.fromJson(apiResponse.data);
+          _registries = [_currentRegistry!];
+        }
       } else {
         _currentRegistry = null;
+        _registries = [];
       }
       return apiResponse;
     } catch (e) {

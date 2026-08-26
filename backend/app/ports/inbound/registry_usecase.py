@@ -45,26 +45,33 @@ class RegistryUseCase:
     async def delete_registries_by_ids(self, ids: List[str]) -> int:
         return await self.registry_repository.delete_by_ids(ids)
 
-    async def get_registry_by_user_id(self, user_id: str) -> Registro:
-        registry = await self.registry_repository.get_by_user_id(user_id)
-        if not registry:
+    async def get_registry_by_user_id(self, user_id: str) -> List[Registro]:
+        registries = await self.registry_repository.get_by_user_id(user_id)
+        if not registries:
             raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
-        return registry
+        return registries
 
     async def update_registry(self, user_id: str, data: Dict[str, Any]) -> Registro:
         user = await self.user_repository.get_by_id(user_id)
         if not user:
             raise UserNotFoundError("El usuario asociado al registro no existe.")
 
-        existing_registry = await self.registry_repository.get_by_user_id(user_id)
-        if not existing_registry:
+        registries = await self.registry_repository.get_by_user_id(user_id)
+        if not registries:
             raise RegistryNotFoundError("No existe un registro previo para este usuario. Debe crearlo primero.")
 
+        # Si viene un ID en data, lo usamos para buscar el registro específico
+        registry_id = data.pop("id", None)
+        existing_registry = None
+        if registry_id:
+            existing_registry = next((r for r in registries if r.id == registry_id), None)
+        
+        # De lo contrario, tomamos el más reciente (último de la lista)
+        if not existing_registry:
+            existing_registry = registries[-1]
+
         # Validar que los campos actualizados contengan los requeridos (o mantener los que ya estaban)
-        # Unimos los datos existentes con los nuevos para la validación de campos requeridos
         merged_data = {**existing_registry.model_extra, **data}
-        # También incluir campos base del modelo si se hubieran guardado allí
-        # (aunque en Registro el único campo base es usuario_id, por lo que todo lo demás queda en model_extra)
         
         required_fields = REQUIRED_FIELDS_BY_TYPE.get(user.tipo, set())
         missing_fields = required_fields - set(merged_data.keys())

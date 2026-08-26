@@ -13,9 +13,10 @@ class RegistryMongoRepository(RegistryRepository):
         doc_id = str(doc.pop("_id"))
         return Registro(id=doc_id, **doc)
 
-    async def get_by_user_id(self, user_id: str) -> Optional[Registro]:
-        doc = await self.collection.find_one({"usuario_id": user_id})
-        return self._to_entity(doc) if doc else None
+    async def get_by_user_id(self, user_id: str) -> Optional[list[Registro]]:
+        cursor = self.collection.find({"usuario_id": user_id})
+        docs = await cursor.to_list(length=100)
+        return [self._to_entity(doc) for doc in docs] if docs else []
 
     async def create(self, registry: Registro) -> Registro:
         # model_dump() incluye tanto campos declarados como dinámicos (extra)

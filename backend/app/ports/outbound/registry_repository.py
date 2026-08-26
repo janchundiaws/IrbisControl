@@ -4,7 +4,7 @@ from app.domain.models import Registro
 
 class RegistryRepository(ABC):
     @abstractmethod
-    async def get_by_user_id(self, user_id: str) -> Optional[Registro]:
+    async def get_by_user_id(self, user_id: str) -> Optional[list[Registro]]:
         pass
 
     @abstractmethod

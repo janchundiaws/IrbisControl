@@ -56,17 +56,21 @@ async def get_registry_by_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No tienes permiso para consultar el registro de otro usuario"
         )
-    db_registry = await registry_usecase.get_registry_by_user_id(usuario_id)
-    reg_data = {
-        "id": db_registry.id,
-        "usuario_id": db_registry.usuario_id,
-        **db_registry.model_extra
-    }
+    db_registries = await registry_usecase.get_registry_by_user_id(usuario_id)
+    response_data = []
+    for reg in db_registries:
+        reg_dict = {
+            "id": reg.id,
+            "usuario_id": reg.usuario_id,
+            "fecha_registro": reg.fecha_registro,
+            **reg.model_extra
+        }
+        response_data.append(reg_dict)
     return ApiResponse(
         success=True,
         codigo=status.HTTP_200_OK,
-        mensaje="Registro recuperado con éxito",
-        data=reg_data
+        mensaje="Registros recuperados con éxito",
+        data=response_data
     )
 
 @router.put("/{usuario_id}", response_model=ApiResponse)
