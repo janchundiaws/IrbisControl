@@ -7,4 +7,3 @@ backend/app/ports/outbound/__pycache__
 backend/app/ports/inbound/__pycache__
 backend/app/adapters/inbound/__pycache__
 backend/app/adapters/outbound/__pycache__
- 

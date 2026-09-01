@@ -1,0 +1,29 @@
+services:
+  irbiscontrolapp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: irbiscontrolapp
+    restart: unless-stopped
+    networks:
+      - proxy_network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy_network"
+
+      # -------------------------
+      # Router HTTPS
+      # -------------------------
+      - "traefik.http.routers.irbiscontrol.rule=Host(`irbiscontrol.app`)"
+      - "traefik.http.routers.irbiscontrol.entrypoints=websecure"
+      - "traefik.http.routers.irbiscontrol.tls=true"
+      - "traefik.http.routers.irbiscontrol.tls.certresolver=myresolver"
+
+      # -------------------------
+      # Servicio interno (Puerto Nginx)
+      # -------------------------
+      - "traefik.http.services.irbiscontrol.loadbalancer.server.port=80"
+
+networks:
+  proxy_network:
+    external: true
