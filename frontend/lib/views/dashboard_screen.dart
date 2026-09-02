@@ -4,10 +4,10 @@ import 'package:rflutter_alert/rflutter_alert.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/controllers/auth_controller.dart';
-import 'package:frontend/views/screens/dashboard_overview_page.dart';
-import 'package:frontend/views/screens/user_management_page.dart';
-import 'package:frontend/views/screens/registry_management_page.dart';
-import 'package:frontend/views/screens/settings_page.dart';
+import 'package:frontend/views/dashboard_overview_page.dart';
+import 'package:frontend/views/user_management_page.dart';
+import 'package:frontend/views/registry_management_page.dart';
+import 'package:frontend/views/settings_page.dart';
 
 class _DashboardMenuItem {
   final String label;

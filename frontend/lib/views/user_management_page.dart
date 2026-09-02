@@ -3,7 +3,7 @@ import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/controllers/auth_controller.dart';
 import 'package:frontend/models/user_model.dart';
-import 'package:frontend/views/screens/user_registration_screen.dart';
+import 'package:frontend/views/user_registration_screen.dart';
 
 class UserManagementPage extends StatefulWidget {
   final VoidCallback onAddUserPressed;

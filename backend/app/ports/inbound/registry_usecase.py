@@ -15,12 +15,12 @@ class RegistryUseCase:
         if not user:
             raise UserNotFoundError("El usuario asociado al registro no existe.")
 
-        # Validar campos mínimos requeridos según el tipo de usuario
-        required_fields = REQUIRED_FIELDS_BY_TYPE.get(user.tipo, set())
+        # Validar campos mínimos requeridos según el origen
+        required_fields = REQUIRED_FIELDS_BY_TYPE.get(data["origen"], set())
         missing_fields = required_fields - set(data.keys())
         if missing_fields:
             raise ValidationError(
-                f"Faltan campos obligatorios para el tipo '{user.tipo.value}': {', '.join(missing_fields)}"
+                f"Faltan campos obligatorios para el origen '{data['origen']}': {', '.join(missing_fields)}"
             )
 
         # Crear el registro (Pydantic capturará todos los campos extras gracias a ConfigDict(extra="allow"))

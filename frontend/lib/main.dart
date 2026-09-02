@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/theme/app_theme.dart';
 import 'package:frontend/controllers/auth_controller.dart';
-import 'package:frontend/views/screens/login_screen.dart';
-import 'package:frontend/views/screens/dashboard_screen.dart';
-import 'package:frontend/views/screens/user_registration_screen.dart';
+import 'package:frontend/views/login_screen.dart';
+import 'package:frontend/views/dashboard_screen.dart';
+import 'package:frontend/views/user_registration_screen.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 
 void main() async {

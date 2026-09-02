@@ -40,7 +40,7 @@ class Configuracion(BaseModel):
 
 # Reglas del Dominio para campos mínimos requeridos según el tipo de registro
 REQUIRED_FIELDS_BY_TYPE = {
-    UserType.BARCO: {"fecha","hora","origen","nombre_embarcacion"},
-    UserType.AUTO: {"fecha","hora","origen","placa"},
-    UserType.EMPRESA: {"fecha","hora","origen","ruc"}
+    "barco": {"fecha","hora","origen","nombre_embarcacion"},
+    "auto": {"fecha","hora","origen","placa"},
+    "empresa": {"fecha","hora","origen","ruc"}
 }

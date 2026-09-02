@@ -161,29 +161,13 @@ class DashboardOverviewPage extends StatelessWidget with Charts {
                       ),
                     ),
                     Text(
-                      'Gráficas interactivas generadas mediante package_reports',
+                      'Gráficas interactivas generadas con data importada, en tiempo real.',
                       style: TextStyle(
                         fontSize: 12,
                         color: AppColors.onSurfaceVariant,
                       ),
                     ),
                   ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.secondaryContainer.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                  border: Border.all(color: AppColors.secondary.withOpacity(0.3)),
-                ),
-                child: const Text(
-                  'package_reports ^1.0.0',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.secondary,
-                  ),
                 ),
               ),
             ],

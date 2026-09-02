@@ -1237,8 +1237,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                           ? 'Visualizando registros de: ${targetUser.fullName} (${targetUser.tipo.toUpperCase()})'
                           : 'Su cuenta está asociada a registros de tipo: ${user.tipo.toUpperCase()}',
                       style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.onSurfaceVariant.withOpacity(0.8),
+                        fontSize: 14, color: AppColors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -1309,7 +1308,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                             items: usersList.map((u) {
                               return DropdownMenuItem<String>(
                                 value: u.id,
-                                child: Text('${u.fullName} (${u.tipo.toUpperCase()} - ${u.rol.toUpperCase()})'),
+                                child: Text('${u.fullName} (${u.cedula})'),
                               );
                             }).toList(),
                             onChanged: (val) {
