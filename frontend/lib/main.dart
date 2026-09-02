@@ -24,7 +24,7 @@ class MyApp extends StatelessWidget {
     final authController = AuthController();
     
     return MaterialApp(
-      title: 'Irbis Control Portal',
+      title: 'Irbis Control',
       theme: AppTheme.lightTheme,
       debugShowCheckedModeBanner: false,
       // Redirige al Dashboard si ya tiene sesión guardada, de lo contrario al Login

@@ -19,4 +19,7 @@ class AppConstants {
   static const double radiusMd = 8.0;
   static const double radiusLg = 12.0;
   static const double radiusFull = 999.0;
+
+  // Nombres de la aplicacion
+  static const String appName = 'Irbis Control';
 }

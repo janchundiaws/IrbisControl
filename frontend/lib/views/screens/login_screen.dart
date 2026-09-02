@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/controllers/auth_controller.dart';
@@ -91,25 +92,18 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             // Icono del Header
                             Center(
-                              child: Container(
-                                width: 64,
-                                height: 64,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.surfaceContainerHigh,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.admin_panel_settings,
-                                  size: 32,
-                                  color: AppColors.primary,
-                                ),
+                              child: Lottie.asset(
+                                'assets/lotties/DataScanning.json',
+                                width: 110,
+                                height: 110,
+                                fit: BoxFit.contain,
                               ),
                             ),
                             const SizedBox(height: 16),
                             // Título y subtítulo
                             const Center(
                               child: Text(
-                                'Irbis',
+                                AppConstants.appName,
                                 style: TextStyle(
                                   fontSize: 28,
                                   fontWeight: FontWeight.bold,
@@ -180,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               },
                               decoration: const InputDecoration(
                                 prefixIcon: Icon(Icons.badge_outlined, size: 20, color: AppColors.onSurfaceVariant),
-                                hintText: '001-0000000-0',
+                                hintText: '000000000',
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -283,7 +277,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Icon(Icons.shield_outlined, size: 16, color: AppColors.onSurfaceVariant),
                                 SizedBox(width: 4),
                                 Text(
-                                  'Irbis-Datos',
+                                  AppConstants.appName,
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: AppColors.onSurfaceVariant,
