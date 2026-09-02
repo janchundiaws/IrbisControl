@@ -1,9 +1,12 @@
 class AppConstants {
   // URL base de la API del backend (configurable mediante --dart-define=API_BASE_URL=...)
-  static const String baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://localhost:8000',
-  );
+  static const String baseUrl = 'https://api.irbiscontrol.app';
+  
+  /*String.fromEnvironment(
+    //'API_BASE_URL',
+    //defaultValue: 'http://localhost:8000',
+    defaultValue: 'https://api.irbiscontrol.app',
+  );*/
   
   // Spacing & Paddings
   static const double spacingSm = 8.0;
