@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rflutter_alert/rflutter_alert.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/controllers/registry_controller.dart';
@@ -195,75 +196,137 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
   }
 
   void _showAddCustomFieldModal(StateSetter setModalState) {
-    showModalBottomSheet(
+    showDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppConstants.radiusLg)),
-      ),
       builder: (context) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            16, 
-            16, 
-            16, 
-            MediaQuery.of(context).viewInsets.bottom + 24
+        return Dialog(
+          backgroundColor: AppColors.surfaceContainerLowest,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Añadir Campo Personalizado',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primary),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _newKeyController,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre del Campo (Clave)',
-                  hintText: 'ej: color, anio, cilindrada',
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _newValueController,
-                decoration: const InputDecoration(
-                  labelText: 'Valor del Campo',
-                  hintText: 'ej: Azul, 2024, 2500',
-                ),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: () {
-                  final key = _newKeyController.text.trim();
-                  final val = _newValueController.text.trim();
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    height: 4,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.secondaryContainer,
+                            borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                          ),
+                          child: const Icon(Icons.add_circle_outline, color: AppColors.primary, size: 20),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Añadir Campo Personalizado',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.onSurface,
+                              fontFamily: 'Inter',
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 20, color: AppColors.onSurfaceVariant),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1, thickness: 1, color: AppColors.outlineVariant),
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: _newKeyController,
+                          decoration: const InputDecoration(
+                            labelText: 'Nombre del Campo (Clave)',
+                            hintText: 'ej: color, anio, cilindrada',
+                            prefixIcon: Icon(Icons.vpn_key_outlined, size: 18),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        TextField(
+                          controller: _newValueController,
+                          decoration: const InputDecoration(
+                            labelText: 'Valor Inicial',
+                            hintText: 'ej: Azul, 2024, 2500',
+                            prefixIcon: Icon(Icons.edit_note, size: 20),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            OutlinedButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Cancelar'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(110, 40),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            ElevatedButton.icon(
+                              onPressed: () {
+                                final key = _newKeyController.text.trim();
+                                final val = _newValueController.text.trim();
 
-                  if (key.isEmpty || val.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('La clave y valor personalizados son obligatorios')),
-                    );
-                    return;
-                  }
+                                if (key.isEmpty || val.isEmpty) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('La clave y valor personalizados son obligatorios')),
+                                  );
+                                  return;
+                                }
 
-                  if (_fieldControllers.containsKey(key)) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Esta clave ya existe')),
-                    );
-                    return;
-                  }
+                                if (_fieldControllers.containsKey(key)) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Esta clave ya existe')),
+                                  );
+                                  return;
+                                }
 
-                  setModalState(() {
-                    _fieldControllers[key] = TextEditingController(text: val);
-                  });
-                  _newKeyController.clear();
-                  _newValueController.clear();
-                  Navigator.pop(context);
-                },
-                child: const Text('Agregar Campo'),
+                                setModalState(() {
+                                  _fieldControllers[key] = TextEditingController(text: val);
+                                });
+                                _newKeyController.clear();
+                                _newValueController.clear();
+                                Navigator.pop(context);
+                              },
+                              icon: const Icon(Icons.check, size: 16),
+                              label: const Text('Agregar'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: AppColors.onPrimary,
+                                minimumSize: const Size(110, 40),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
@@ -300,10 +363,10 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
 
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            
             void updatePreview() {
               setModalState(() {
                 parsedList = parseCSV(csvController.text);
@@ -312,211 +375,317 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
 
             final previewHeaders = parsedList.isNotEmpty ? parsedList.first.keys.toList() : [];
 
-            return AlertDialog(
+            return Dialog(
               backgroundColor: AppColors.surfaceContainerLowest,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppConstants.radiusLg),
               ),
-              title: const Row(
-                children: [
-                  Icon(Icons.upload_file, color: AppColors.primary),
-                  SizedBox(width: 8),
-                  Text(
-                    'Importar Registros (CSV)',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                  ),
-                ],
-              ),
-              content: SizedBox(
-                width: 600,
-                height: 500,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (importMessage != null) ...[
+              insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Línea superior decorativa
                       Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: isImportSuccess ? const Color(0xFFD1FAE5) : AppColors.errorContainer,
-                          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                        ),
-                        child: Text(
-                          importMessage!,
-                          style: TextStyle(
-                            color: isImportSuccess ? const Color(0xFF065F46) : AppColors.onErrorContainer,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        height: 4,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                    ],
-                    
-                    const Text(
-                      'Pegue su contenido CSV a continuación. La primera fila se interpretará como cabecera.',
-                      style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 8),
-                    
-                    Row(
-                      children: [
-                        const Text('Cargar plantilla:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                        const SizedBox(width: 8),
-                        TextButton(
-                          onPressed: () {
-                            csvController.text = getTemplate('barco');
-                            updatePreview();
-                          },
-                          child: const Text('Barco', style: TextStyle(fontSize: 11)),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            csvController.text = getTemplate('auto');
-                            updatePreview();
-                          },
-                          child: const Text('Auto', style: TextStyle(fontSize: 11)),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            csvController.text = getTemplate('empresa');
-                            updatePreview();
-                          },
-                          child: const Text('Empresa', style: TextStyle(fontSize: 11)),
-                        ),
-                      ],
-                    ),
-                    
-                    TextField(
-                      controller: csvController,
-                      maxLines: 5,
-                      style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                      decoration: const InputDecoration(
-                        hintText: 'columna1,columna2,...\nvalor1,valor2,...',
-                        border: OutlineInputBorder(),
-                      ),
-                      onChanged: (_) => updatePreview(),
-                    ),
-                    const SizedBox(height: 16),
-                    
-                    const Text(
-                      'Vista Previa de Importación:',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.primary),
-                    ),
-                    const SizedBox(height: 6),
-                    
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(color: AppColors.outlineVariant),
-                          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                        ),
-                        child: parsedList.isEmpty
-                            ? const Center(
-                                child: Text(
-                                  'Ningún registro válido para importar.',
-                                  style: TextStyle(color: AppColors.outline, fontSize: 12),
-                                ),
-                              )
-                            : SingleChildScrollView(
-                                scrollDirection: Axis.vertical,
-                                child: SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: DataTable(
-                                    headingRowHeight: 32,
-                                    dataRowMinHeight: 28,
-                                    dataRowMaxHeight: 28,
-                                    columns: previewHeaders.map((header) {
-                                      return DataColumn(
-                                        label: Text(
-                                          header.toUpperCase(),
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
-                                        ),
-                                      );
-                                    }).toList(),
-                                    rows: parsedList.map((row) {
-                                      return DataRow(
-                                        cells: previewHeaders.map((header) {
-                                          return DataCell(
-                                            Text(
-                                              row[header]?.toString() ?? '',
-                                              style: const TextStyle(fontSize: 11),
-                                            ),
-                                          );
-                                        }).toList(),
-                                      );
-                                    }).toList(),
+                      // Encabezado del modal
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 18, 16, 14),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.secondaryContainer,
+                                borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                              ),
+                              child: const Icon(Icons.upload_file, color: AppColors.primary, size: 22),
+                            ),
+                            const SizedBox(width: 14),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Importar Registros (CSV)',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.onSurface,
+                                      fontFamily: 'Inter',
+                                    ),
                                   ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Carga masiva de datos en formato delimitado por comas',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close, color: AppColors.onSurfaceVariant),
+                              tooltip: 'Cerrar',
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1, thickness: 1, color: AppColors.outlineVariant),
+                      // Contenido
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (importMessage != null) ...[
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: isImportSuccess ? AppColors.secondaryContainer : AppColors.errorContainer,
+                                  borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      isImportSuccess ? Icons.check_circle_outline : Icons.error_outline,
+                                      color: isImportSuccess ? AppColors.primary : AppColors.onErrorContainer,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        importMessage!,
+                                        style: TextStyle(
+                                          color: isImportSuccess ? AppColors.primary : AppColors.onErrorContainer,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
+                              const SizedBox(height: 16),
+                            ],
+
+                            // Selector de plantillas
+                            Row(
+                              children: [
+                                const Text(
+                                  'Cargar plantilla rápida:',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                                ),
+                                const SizedBox(width: 8),
+                                ActionChip(
+                                  avatar: const Icon(Icons.directions_boat_outlined, size: 16, color: AppColors.primary),
+                                  label: const Text('Barco', style: TextStyle(fontSize: 12)),
+                                  onPressed: () {
+                                    csvController.text = getTemplate('barco');
+                                    updatePreview();
+                                  },
+                                ),
+                                const SizedBox(width: 6),
+                                ActionChip(
+                                  avatar: const Icon(Icons.directions_car_outlined, size: 16, color: AppColors.primary),
+                                  label: const Text('Auto', style: TextStyle(fontSize: 12)),
+                                  onPressed: () {
+                                    csvController.text = getTemplate('auto');
+                                    updatePreview();
+                                  },
+                                ),
+                                const SizedBox(width: 6),
+                                ActionChip(
+                                  avatar: const Icon(Icons.business_outlined, size: 16, color: AppColors.primary),
+                                  label: const Text('Empresa', style: TextStyle(fontSize: 12)),
+                                  onPressed: () {
+                                    csvController.text = getTemplate('empresa');
+                                    updatePreview();
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            TextField(
+                              controller: csvController,
+                              maxLines: 5,
+                              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                              decoration: const InputDecoration(
+                                labelText: 'Contenido CSV *',
+                                hintText: 'columna1,columna2,...\nvalor1,valor2,...',
+                                alignLabelWithHint: true,
+                              ),
+                              onChanged: (_) => updatePreview(),
+                            ),
+                            const SizedBox(height: 18),
+
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Vista Previa de Importación:',
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                ),
+                                if (parsedList.isNotEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.secondaryContainer,
+                                      borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                                    ),
+                                    child: Text(
+                                      '${parsedList.length} registros detectados',
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+
+                            Container(
+                              height: 180,
+                              decoration: BoxDecoration(
+                                border: Border.all(color: AppColors.outlineVariant),
+                                borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                              ),
+                              child: parsedList.isEmpty
+                                  ? const Center(
+                                      child: Text(
+                                        'Ningún registro válido para importar.',
+                                        style: TextStyle(color: AppColors.outline, fontSize: 12),
+                                      ),
+                                    )
+                                  : SingleChildScrollView(
+                                      scrollDirection: Axis.vertical,
+                                      child: SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: DataTable(
+                                          headingRowHeight: 34,
+                                          dataRowMinHeight: 30,
+                                          dataRowMaxHeight: 30,
+                                          headingRowColor: WidgetStateProperty.all(AppColors.surfaceContainerLow),
+                                          columns: previewHeaders.map((header) {
+                                            return DataColumn(
+                                              label: Text(
+                                                header.toUpperCase(),
+                                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppColors.onSurface),
+                                              ),
+                                            );
+                                          }).toList(),
+                                          rows: parsedList.map((row) {
+                                            return DataRow(
+                                              cells: previewHeaders.map((header) {
+                                                return DataCell(
+                                                  Text(
+                                                    row[header]?.toString() ?? '',
+                                                    style: const TextStyle(fontSize: 11),
+                                                  ),
+                                                );
+                                              }).toList(),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const Divider(height: 1, thickness: 1, color: AppColors.outlineVariant),
+                    // Acciones del modal
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          OutlinedButton(
+                            onPressed: () => Navigator.pop(context),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(110, 40),
+                            ),
+                            child: const Text('Cancelar'),
+                          ),
+                          const SizedBox(width: 12),
+                          ListenableBuilder(
+                            listenable: _registryController,
+                            builder: (context, _) {
+                              final loading = _registryController.isLoading;
+                              return ElevatedButton.icon(
+                                onPressed: loading || parsedList.isEmpty
+                                    ? null
+                                    : () async {
+                                        final targetUserId = user?.rol == 'administrador'
+                                            ? (_selectedUserIdForAdmin ?? user?.id)
+                                            : user?.id;
+
+                                        final payload = parsedList.map((item) {
+                                          if (user?.rol == 'administrador' && targetUserId != null) {
+                                            return {...item, 'usuario_id': targetUserId};
+                                          }
+                                          return item;
+                                        }).toList();
+
+                                        try {
+                                          setModalState(() {});
+                                          
+                                          final response = await _registryController.createRegistryList(payload);
+                                          
+                                          setModalState(() {
+                                            isImportSuccess = response.success;
+                                            importMessage = response.mensaje;
+                                          });
+                                          
+                                          if (response.success) {
+                                            _loadRegistry();
+                                            Future.delayed(const Duration(milliseconds: 1000), () {
+                                              if (context.mounted) {
+                                                Navigator.pop(context);
+                                              }
+                                            });
+                                          }
+                                        } catch (e) {
+                                          setModalState(() {
+                                            isImportSuccess = false;
+                                            importMessage = 'Error al importar: $e';
+                                          });
+                                        }
+                                      },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: AppColors.onPrimary,
+                                  minimumSize: const Size(160, 40),
+                                ),
+                                icon: loading
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
+                                    : const Icon(Icons.upload_file, size: 18),
+                                label: Text(loading ? 'Importando...' : 'Importar Registros'),
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancelar'),
-                ),
-                ListenableBuilder(
-                  listenable: _registryController,
-                  builder: (context, _) {
-                    final loading = _registryController.isLoading;
-                    return ElevatedButton(
-                      onPressed: loading || parsedList.isEmpty
-                          ? null
-                          : () async {
-                              final targetUserId = user?.rol == 'administrador'
-                                  ? (_selectedUserIdForAdmin ?? user?.id)
-                                  : user?.id;
-
-                              final payload = parsedList.map((item) {
-                                if (user?.rol == 'administrador' && targetUserId != null) {
-                                  return {...item, 'usuario_id': targetUserId};
-                                }
-                                return item;
-                              }).toList();
-
-                              try {
-                                setModalState(() {
-                                  // Local loading indicator triggered by createRegistryList
-                                });
-                                
-                                final response = await _registryController.createRegistryList(payload);
-                                
-                                setModalState(() {
-                                  isImportSuccess = response.success;
-                                  importMessage = response.mensaje;
-                                });
-                                
-                                if (response.success) {
-                                  _loadRegistry();
-                                  Future.delayed(const Duration(milliseconds: 800), () {
-                                    if (mounted) {
-                                      Navigator.pop(context);
-                                    }
-                                  });
-                                }
-                              } catch (e) {
-                                setModalState(() {
-                                  isImportSuccess = false;
-                                  importMessage = 'Error al importar: $e';
-                                });
-                              }
-                            },
-                      child: loading
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Text('Importar'),
-                    );
-                  },
-                ),
-              ],
-            );
+            ),
+          );
           },
         );
       },
@@ -540,208 +709,494 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
 
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            return AlertDialog(
+            final isWide = MediaQuery.of(context).size.width > 640;
+            final entries = _fieldControllers.entries.toList();
+
+            Widget buildFieldWidget(MapEntry<String, TextEditingController> entry) {
+              final keyName = entry.key;
+              final controller = entry.value;
+              final label = keyName
+                  .split('_')
+                  .map((word) => word.isNotEmpty ? '${word[0].toUpperCase()}${word.substring(1)}' : '')
+                  .join(' ');
+
+              return TextFormField(
+                controller: controller,
+                decoration: InputDecoration(
+                  labelText: label,
+                  prefixIcon: const Icon(Icons.edit_note, size: 20, color: AppColors.onSurfaceVariant),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 18),
+                    tooltip: 'Eliminar campo',
+                    onPressed: () {
+                      setModalState(() {
+                        _fieldControllers.remove(keyName);
+                      });
+                    },
+                  ),
+                ),
+              );
+            }
+
+            List<Widget> fieldRows = [];
+            if (isWide) {
+              for (int i = 0; i < entries.length; i += 2) {
+                final entry1 = entries[i];
+                final entry2 = (i + 1 < entries.length) ? entries[i + 1] : null;
+                if (entry2 != null) {
+                  fieldRows.add(
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: buildFieldWidget(entry1)),
+                          const SizedBox(width: 14),
+                          Expanded(child: buildFieldWidget(entry2)),
+                        ],
+                      ),
+                    ),
+                  );
+                } else {
+                  fieldRows.add(
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: buildFieldWidget(entry1),
+                    ),
+                  );
+                }
+              }
+            } else {
+              for (final entry in entries) {
+                fieldRows.add(
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: buildFieldWidget(entry),
+                  ),
+                );
+              }
+            }
+
+            return Dialog(
               backgroundColor: AppColors.surfaceContainerLowest,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppConstants.radiusLg),
               ),
-              title: Text(
-                editingRegistry == null ? 'Crear Nuevo Registro' : 'Editar Registro',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary, fontSize: 18),
-              ),
-              content: SingleChildScrollView(
-                child: SizedBox(
-                  width: 400,
+              insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_message != null) ...[
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: _isSuccess ? const Color(0xFFD1FAE5) : AppColors.errorContainer,
-                            borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                          ),
-                          child: Text(
-                            _message!,
-                            style: TextStyle(
-                              color: _isSuccess ? const Color(0xFF065F46) : AppColors.onErrorContainer,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+                      // Línea decorativa superior
+                      Container(
+                        height: 4,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
                         ),
-                        const SizedBox(height: 16),
-                      ],
-                      
-                      ..._fieldControllers.entries.map((entry) {
-                        final keyName = entry.key;
-                        final controller = entry.value;
-                        final label = keyName
-                            .split('_')
-                            .map((word) => word.isNotEmpty ? '${word[0].toUpperCase()}${word.substring(1)}' : '')
-                            .join(' ');
-
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              TextFormField(
-                                controller: controller,
-                                decoration: InputDecoration(
-                                  suffixIcon: IconButton(
-                                    icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 18),
-                                    onPressed: () {
-                                      setModalState(() {
-                                        _fieldControllers.remove(keyName);
-                                      });
-                                    },
-                                  ),
-                                ),
+                      ),
+                      // Encabezado del modal
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 18, 16, 14),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.secondaryContainer,
+                                borderRadius: BorderRadius.circular(AppConstants.radiusSm),
                               ),
-                              Positioned(
-                                top: -2,
-                                left: 12,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                                  color: AppColors.surfaceContainerLowest,
-                                  child: Text(
-                                    label,
+                              child: Icon(
+                                editingRegistry == null ? Icons.post_add_outlined : Icons.edit_note_outlined,
+                                color: AppColors.primary,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    editingRegistry == null ? 'Crear Nuevo Registro' : 'Editar Registro',
                                     style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.onSurface,
+                                      fontFamily: 'Inter',
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    editingRegistry == null
+                                        ? 'Complete los campos para registrar un nuevo elemento'
+                                        : 'Modifique la información del registro ID: ${editingRegistry.id}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
                                       color: AppColors.onSurfaceVariant,
                                     ),
                                   ),
-                                ),
+                                ],
                               ),
-                            ],
-                          ),
-                        );
-                      }),
-                      
-                      const SizedBox(height: 4),
-                      OutlinedButton.icon(
-                        onPressed: () => _showAddCustomFieldModal(setModalState),
-                        icon: const Icon(Icons.add_circle_outline, size: 16),
-                        label: const Text('Campo Personalizado'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 40),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close, color: AppColors.onSurfaceVariant),
+                              tooltip: 'Cerrar',
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                      const Divider(height: 1, thickness: 1, color: AppColors.outlineVariant),
+                      // Contenido de campos
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_message != null) ...[
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: _isSuccess ? AppColors.secondaryContainer : AppColors.errorContainer,
+                                  borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      _isSuccess ? Icons.check_circle_outline : Icons.error_outline,
+                                      color: _isSuccess ? AppColors.primary : AppColors.onErrorContainer,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        _message!,
+                                        style: TextStyle(
+                                          color: _isSuccess ? AppColors.primary : AppColors.onErrorContainer,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                            ],
+
+                            // Sección: Campos del Registro
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.list_alt, size: 18, color: AppColors.primary),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'Campos del Registro',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primary,
+                                        fontFamily: 'Inter',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                OutlinedButton(
+                                  onPressed: () => _showAddCustomFieldModal(setModalState),
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(110, 40),
+                                  ),
+                                  child: const Text('Agregar Campo'),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+
+                            if (entries.isEmpty)
+                              Container(
+                                padding: const EdgeInsets.all(20),
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: AppColors.outlineVariant),
+                                  borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                                ),
+                                child: const Center(
+                                  child: Text(
+                                    'No hay campos definidos. Use el botón superior para agregar campos.',
+                                    style: TextStyle(color: AppColors.onSurfaceVariant, fontSize: 13),
+                                  ),
+                                ),
+                              )
+                            else
+                              ...fieldRows,
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1, thickness: 1, color: AppColors.outlineVariant),
+                      // Acciones del modal
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            OutlinedButton(
+                              onPressed: () => Navigator.pop(context),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(110, 40),
+                              ),
+                              child: const Text('Cancelar'),
+                            ),
+                            const SizedBox(width: 12),
+                            ListenableBuilder(
+                              listenable: _registryController,
+                              builder: (context, _) {
+                                final loading = _registryController.isLoading;
+                                return ElevatedButton.icon(
+                                  onPressed: loading
+                                    ? null
+                                    : () async {
+                                        final user = _authController.currentUser;
+                                        if (user == null) return;
+
+                                        final Map<String, dynamic> data = {};
+                                        _fieldControllers.forEach((key, controller) {
+                                          final text = controller.text.trim();
+                                          final number = double.tryParse(text);
+                                          if (number != null) {
+                                            data[key] = number;
+                                          } else {
+                                            data[key] = text;
+                                          }
+                                        });
+
+                                        if (editingRegistry != null) {
+                                          data['id'] = editingRegistry.id;
+                                        }
+
+                                        final targetUserId = user.rol == 'administrador'
+                                            ? (_selectedUserIdForAdmin ?? user.id)
+                                            : user.id;
+
+                                        if (user.rol == 'administrador') {
+                                          data['usuario_id'] = targetUserId;
+                                        }
+
+                                        final response = editingRegistry != null
+                                            ? await _registryController.updateRegistry(targetUserId, data)
+                                            : await _registryController.createRegistry(data);
+
+                                        setModalState(() {
+                                          _isSuccess = response.success;
+                                          _message = response.mensaje;
+                                        });
+
+                                        if (response.success) {
+                                          _loadRegistry();
+                                          Future.delayed(const Duration(milliseconds: 600), () {
+                                            if (context.mounted) {
+                                              Navigator.pop(context);
+                                            }
+                                          });
+                                        }
+                                      },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: AppColors.onPrimary,
+                                  minimumSize: const Size(160, 40),
+                                ),
+                                icon: loading
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
+                                    : const Icon(Icons.check, size: 18),
+                                label: Text(
+                                  loading
+                                      ? 'Guardando...'
+                                      : (editingRegistry == null ? 'Crear Registro' : 'Guardar Cambios'),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancelar'),
-                ),
-                ListenableBuilder(
-                  listenable: _registryController,
-                  builder: (context, _) {
-                    final loading = _registryController.isLoading;
-                    return ElevatedButton(
-                      onPressed: loading
-                          ? null
-                          : () async {
-                              final user = _authController.currentUser;
-                              if (user == null) return;
-
-                              final Map<String, dynamic> data = {};
-                              _fieldControllers.forEach((key, controller) {
-                                final text = controller.text.trim();
-                                final number = double.tryParse(text);
-                                if (number != null) {
-                                  data[key] = number;
-                                } else {
-                                  data[key] = text;
-                                }
-                              });
-
-                              if (editingRegistry != null) {
-                                data['id'] = editingRegistry.id;
-                              }
-
-                              final targetUserId = user.rol == 'administrador'
-                                  ? (_selectedUserIdForAdmin ?? user.id)
-                                  : user.id;
-
-                              if (user.rol == 'administrador') {
-                                data['usuario_id'] = targetUserId;
-                              }
-
-                              final response = editingRegistry != null
-                                  ? await _registryController.updateRegistry(targetUserId, data)
-                                  : await _registryController.createRegistry(data);
-
-                              setModalState(() {
-                                _isSuccess = response.success;
-                                _message = response.mensaje;
-                              });
-
-                              if (response.success) {
-                                _loadRegistry();
-                                if (mounted) {
-                                  Navigator.pop(context);
-                                }
-                              }
-                            },
-                      child: loading
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Text('Guardar'),
-                    );
-                  },
-                ),
-              ],
-            );
+            ),
+          );
           },
         );
       },
     );
   }
 
-  Future<void> _deleteSelectedRegistries() async {
+  void _deleteSelectedRegistries() {
     if (_selectedIds.isEmpty) return;
-    
-    final confirm = await showDialog<bool>(
+
+    Alert(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Eliminar Registros'),
-        content: Text('¿Está seguro de eliminar de manera masiva los ${_selectedIds.length} registros seleccionados?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Eliminar', style: TextStyle(color: AppColors.error))),
-        ],
-      ),
-    );
-
-    if (confirm != true) return;
-
-    final response = await _registryController.deleteRegistries(_selectedIds.toList());
-    
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(response.mensaje),
-          backgroundColor: response.success ? AppColors.secondary : AppColors.error,
+      type: AlertType.warning,
+      title: "Eliminar Registros",
+      desc: "¿Está seguro de eliminar de manera masiva los ${_selectedIds.length} registros seleccionados?\nEsta acción no se puede deshacer.",
+      style: AlertStyle(
+        animationType: AnimationType.fromTop,
+        isCloseButton: false,
+        isOverlayTapDismiss: true,
+        descStyle: const TextStyle(
+          fontSize: 14,
+          color: AppColors.onSurfaceVariant,
+          fontFamily: 'Inter',
         ),
-      );
-    }
+        titleStyle: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: AppColors.error,
+          fontFamily: 'Inter',
+        ),
+        alertBorder: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+          side: const BorderSide(color: AppColors.outlineVariant),
+        ),
+        titleTextAlign: TextAlign.center,
+        descTextAlign: TextAlign.center,
+      ),
+      buttons: [
+        DialogButton(
+          onPressed: () => Navigator.pop(context),
+          color: AppColors.surfaceContainerHigh,
+          radius: BorderRadius.circular(AppConstants.radiusSm),
+          child: const Text(
+            "Cancelar",
+            style: TextStyle(
+              color: AppColors.onSurfaceVariant,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Inter',
+            ),
+          ),
+        ),
+        DialogButton(
+          onPressed: () async {
+            Navigator.pop(context);
+            final response = await _registryController.deleteRegistries(_selectedIds.toList());
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(response.mensaje),
+                backgroundColor: response.success ? AppColors.secondary : AppColors.error,
+              ),
+            );
+            if (response.success) {
+              setState(() {
+                _selectedIds.clear();
+              });
+              _loadRegistry();
+            }
+          },
+          color: AppColors.error,
+          radius: BorderRadius.circular(AppConstants.radiusSm),
+          child: const Text(
+            "Eliminar",
+            style: TextStyle(
+              color: AppColors.onPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Inter',
+            ),
+          ),
+        ),
+      ],
+    ).show();
+  }
 
-    if (response.success) {
-      _loadRegistry();
-    }
+  void _confirmDeleteRegistry(RegistryModel reg) {
+    Alert(
+      context: context,
+      type: AlertType.warning,
+      title: "Eliminar Registro",
+      desc: "¿Estás seguro de que deseas eliminar este registro (${reg.id.toUpperCase()})?\nEsta acción no se puede deshacer.",
+      style: AlertStyle(
+        animationType: AnimationType.fromTop,
+        isCloseButton: false,
+        isOverlayTapDismiss: true,
+        descStyle: const TextStyle(
+          fontSize: 14,
+          color: AppColors.onSurfaceVariant,
+          fontFamily: 'Inter',
+        ),
+        titleStyle: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: AppColors.error,
+          fontFamily: 'Inter',
+        ),
+        alertBorder: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+          side: const BorderSide(color: AppColors.outlineVariant),
+        ),
+        titleTextAlign: TextAlign.center,
+        descTextAlign: TextAlign.center,
+      ),
+      buttons: [
+        DialogButton(
+          onPressed: () => Navigator.pop(context),
+          color: AppColors.surfaceContainerHigh,
+          radius: BorderRadius.circular(AppConstants.radiusSm),
+          child: const Text(
+            "Cancelar",
+            style: TextStyle(
+              color: AppColors.onSurfaceVariant,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Inter',
+            ),
+          ),
+        ),
+        DialogButton(
+          onPressed: () async {
+            Navigator.pop(context);
+            final response = await _registryController.deleteRegistries([reg.id]);
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(response.mensaje),
+                backgroundColor: response.success ? AppColors.secondary : AppColors.error,
+              ),
+            );
+            if (response.success) {
+              setState(() {
+                _selectedIds.remove(reg.id);
+              });
+              _loadRegistry();
+            }
+          },
+          color: AppColors.error,
+          radius: BorderRadius.circular(AppConstants.radiusSm),
+          child: const Text(
+            "Eliminar",
+            style: TextStyle(
+              color: AppColors.onPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Inter',
+            ),
+          ),
+        ),
+      ],
+    ).show();
   }
 
   @override
@@ -1041,6 +1496,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                       });
                     },
                     columns: [
+                      const DataColumn(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold))),
                       const DataColumn(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold))),
                       const DataColumn(label: Text('Fecha', style: TextStyle(fontWeight: FontWeight.bold))),
                       const DataColumn(label: Text('Hora', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -1056,7 +1512,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                           ),
                         );
                       }),
-                      const DataColumn(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold))),
+
                     ],
                     rows: filtered.map((reg) {
                       final displayFecha = reg.extraFields['fecha']?.toString() ?? 'N/A';
@@ -1075,6 +1531,20 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                           });
                         },
                         cells: [
+                          DataCell(Row(
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                                onPressed: () {
+                                  _showRegistryFormModal(editingRegistry: reg);
+                                },
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 18),
+                                onPressed: () => _confirmDeleteRegistry(reg),
+                              ),
+                            ],
+                          )),
                           DataCell(Text(displayId, style: const TextStyle(fontWeight: FontWeight.bold))),
                           DataCell(Text(displayFecha)),
                           DataCell(Text(displayHora)),
@@ -1082,33 +1552,6 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                             final val = reg.extraFields[key]?.toString() ?? '-';
                             return DataCell(Text(val));
                           }),
-                          DataCell(Row(
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.edit_outlined, color: AppColors.secondary, size: 18),
-                                onPressed: () {
-                                  _showRegistryFormModal(editingRegistry: reg);
-                                },
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 18),
-                                onPressed: () async {
-                                  final response = await _registryController.deleteRegistries([reg.id]);
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(response.mensaje),
-                                        backgroundColor: response.success ? AppColors.secondary : AppColors.error,
-                                      ),
-                                    );
-                                  }
-                                  if (response.success) {
-                                    _loadRegistry();
-                                  }
-                                },
-                              ),
-                            ],
-                          )),
                         ],
                       );
                     }).toList(),

@@ -34,6 +34,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   int _currentIndex = 0;
+  bool _isSidebarCollapsed = false;
 
   void _navigateToAddUser() {
     Navigator.pushNamed(context, '/register').then((_) {
@@ -114,11 +115,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final authController = AuthController();
     final currentUser = authController.currentUser;
     final userRole = currentUser?.rol ?? 'basico';
+    final email = currentUser?.correo ?? '';
 
     // Centralización del menú de la aplicación
     final List<_DashboardMenuItem> menuItems = [
       _DashboardMenuItem(
-        label: 'Dashboard',
+        label: 'Escritorio',
         icon: Icons.dashboard_outlined,
         activeIcon: Icons.dashboard,
         widget: DashboardOverviewPage(onAddUserPressed: _navigateToAddUser),
@@ -155,18 +157,44 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _currentIndex = 0;
     }
 
-    // En web o pantallas amplias se despliega el menú lateral izquierdo
-    final bool isSidebar = kIsWeb || MediaQuery.of(context).size.width >= 768;
+    // Puntos de ruptura responsivos
+    final screenWidth = MediaQuery.of(context).size.width;
+    final bool isMobile = screenWidth < 768;
+    final bool isTablet = screenWidth >= 768 && screenWidth < 1024;
+    final bool isCollapsed = isTablet ? true : _isSidebarCollapsed;
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      drawer: isMobile ? _buildDrawer(allowedItems, userRole, email) : null,
       appBar: AppBar(
+        leading: !isMobile
+            ? IconButton(
+                icon: Icon(isCollapsed ? Icons.menu : Icons.menu_open, color: AppColors.primary),
+                tooltip: isCollapsed ? 'Expandir menú' : 'Contraer menú',
+                onPressed: () {
+                  setState(() {
+                    _isSidebarCollapsed = !isCollapsed;
+                  });
+                },
+              )
+            : null,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.admin_panel_settings, color: AppColors.primary, size: 24),
-            const SizedBox(width: 8),
-            Text('${AppConstants.appName} - ${userRole.toUpperCase()}'),
+            const ClipRRect(
+              borderRadius: BorderRadius.all(Radius.circular(6)),
+              child: Image(image: AssetImage('assets/images/logo.jpg'), width: 24, height: 24, fit: BoxFit.cover),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              '${AppConstants.appName} - ${userRole.toUpperCase()}',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+                fontFamily: 'Inter',
+              ),
+            ),
           ],
         ),
         actions: [
@@ -186,18 +214,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       body: allowedItems.isEmpty
           ? const Center(child: Text('Sin permisos para visualizar contenido.'))
-          : isSidebar
-              ? Row(
+          : isMobile
+              ? allowedItems[_currentIndex].widget
+              : Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildSidebar(allowedItems),
+                    _buildResponsiveSidebar(allowedItems, isCollapsed),
                     Expanded(
                       child: allowedItems[_currentIndex].widget,
                     ),
                   ],
-                )
-              : allowedItems[_currentIndex].widget,
-      bottomNavigationBar: (allowedItems.isEmpty || isSidebar)
+                ),
+      bottomNavigationBar: (!isMobile || allowedItems.isEmpty)
           ? null
           : BottomNavigationBar(
               currentIndex: _currentIndex,
@@ -223,72 +251,294 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // Menú lateral izquierdo para versión Web
-  Widget _buildSidebar(List<_DashboardMenuItem> items) {
-    return Container(
-      width: 250,
+  // Menú lateral responsivo (expandible / colapsable) para Tablet y Escritorio
+  Widget _buildResponsiveSidebar(List<_DashboardMenuItem> items, bool isCollapsed) {
+    final width = isCollapsed ? 72.0 : 240.0;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeInOut,
+      width: width,
       decoration: const BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         border: Border(
           right: BorderSide(color: AppColors.outlineVariant, width: 1.0),
         ),
       ),
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-        itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 6),
-        itemBuilder: (context, index) {
-          final item = items[index];
-          final isSelected = _currentIndex == index;
-          return InkWell(
-            borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 6),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final isSelected = _currentIndex == index;
+
+                final content = Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isCollapsed ? 0 : 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected ? AppColors.secondaryContainer : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                    border: isSelected
+                        ? Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 1)
+                        : null,
+                  ),
+                  child: isCollapsed
+                      ? Center(
+                          child: Icon(
+                            isSelected ? item.activeIcon : item.icon,
+                            color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                            size: 22,
+                          ),
+                        )
+                      : Row(
+                          children: [
+                            Icon(
+                              isSelected ? item.activeIcon : item.icon,
+                              color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                item.label,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                  color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                                  fontFamily: 'Inter',
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (isSelected)
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                          ],
+                        ),
+                );
+
+                return InkWell(
+                  borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                  onTap: () {
+                    setState(() {
+                      _currentIndex = index;
+                    });
+                  },
+                  child: isCollapsed
+                      ? Tooltip(
+                          message: item.label,
+                          waitDuration: const Duration(milliseconds: 300),
+                          child: content,
+                        )
+                      : content,
+                );
+              },
+            ),
+          ),
+          // Botón inferior para contraer / expandir
+          const Divider(height: 1, color: AppColors.outlineVariant),
+          InkWell(
             onTap: () {
               setState(() {
-                _currentIndex = index;
+                _isSidebarCollapsed = !isCollapsed;
               });
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: isSelected ? AppColors.secondaryContainer : Colors.transparent,
-                borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                border: isSelected
-                    ? Border.all(color: AppColors.primary.withOpacity(0.3), width: 1)
-                    : null,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
               child: Row(
+                mainAxisAlignment: isCollapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
                 children: [
                   Icon(
-                    isSelected ? item.activeIcon : item.icon,
-                    color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                    isCollapsed ? Icons.keyboard_double_arrow_right : Icons.keyboard_double_arrow_left,
                     size: 20,
+                    color: AppColors.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      item.label,
+                  if (!isCollapsed) ...[
+                    const SizedBox(width: 10),
+                    const Text(
+                      'Contraer',
                       style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                        color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                        fontSize: 13,
+                        color: AppColors.onSurfaceVariant,
                         fontFamily: 'Inter',
                       ),
                     ),
-                  ),
-                  if (isSelected)
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
+                  ],
                 ],
               ),
             ),
-          );
-        },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Menú Drawer para vista Móvil (< 768px)
+  Widget _buildDrawer(List<_DashboardMenuItem> items, String userRole, String? email) {
+    return Drawer(
+      backgroundColor: AppColors.surfaceContainerLowest,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Encabezado del Drawer con logo e info del usuario
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.secondaryContainer.withValues(alpha: 0.3),
+                border: const Border(
+                  bottom: BorderSide(color: AppColors.outlineVariant),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const ClipRRect(
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                    child: Image(image: AssetImage('assets/images/logo.jpg'), width: 44, height: 44, fit: BoxFit.cover),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          AppConstants.appName,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                            fontFamily: 'Inter',
+                          ),
+                        ),
+                        if (email != null && email.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            email,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.onSurfaceVariant,
+                              fontFamily: 'Inter',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(AppConstants.radiusFull),
+                          ),
+                          child: Text(
+                            userRole.toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Items de navegación
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 6),
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  final isSelected = _currentIndex == index;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                    onTap: () {
+                      Navigator.pop(context); // Cerrar drawer
+                      setState(() {
+                        _currentIndex = index;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isSelected ? AppColors.secondaryContainer : Colors.transparent,
+                        borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                        border: isSelected
+                            ? Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 1)
+                            : null,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isSelected ? item.activeIcon : item.icon,
+                            color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              item.label,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                                fontFamily: 'Inter',
+                              ),
+                            ),
+                          ),
+                          if (isSelected)
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            // Botón de cerrar sesión en la parte inferior del Drawer
+            const Divider(height: 1, color: AppColors.outlineVariant),
+            ListTile(
+              leading: const Icon(Icons.logout, color: AppColors.error, size: 20),
+              title: const Text(
+                'Cerrar Sesión',
+                style: TextStyle(
+                  color: AppColors.error,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  fontFamily: 'Inter',
+                ),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                _confirmLogout();
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }

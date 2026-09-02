@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
+import 'package:package_reports/report_module/charts/chart_data.dart';
+import 'package:package_reports/report_module/charts/charts.dart';
 
-class DashboardOverviewPage extends StatelessWidget {
+class DashboardOverviewPage extends StatelessWidget with Charts {
   final VoidCallback onAddUserPressed;
 
   const DashboardOverviewPage({
@@ -140,62 +142,210 @@ class DashboardOverviewPage extends StatelessWidget {
           ),
           const SizedBox(height: 28),
 
-          // Recent Activities Header
-          const Text(
-            'Recent Activities',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primary,
-              fontFamily: 'Inter',
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Divider(color: AppColors.outlineVariant),
-          const SizedBox(height: 12),
-
-          // Activities List
-          Column(
+          // Sección de Gráficas con package_reports
+          Row(
             children: [
-              _buildActivityItem(
-                icon: Icons.account_circle_outlined,
-                iconBg: AppColors.secondaryContainer.withOpacity(0.1),
-                iconColor: AppColors.secondaryContainer,
-                title: 'Sarah Connor completed onboarding.',
-                time: 'Just now',
+              const Icon(Icons.analytics_outlined, size: 22, color: AppColors.primary),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Reportes y Gráficas de Rendimiento',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                    Text(
+                      'Gráficas interactivas generadas mediante package_reports',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
-              _buildActivityItem(
-                icon: Icons.warning_amber_outlined,
-                iconBg: AppColors.errorContainer,
-                iconColor: AppColors.onErrorContainer,
-                title: 'Multiple failed login attempts for admin@corp.com.',
-                time: '15 mins ago',
-                actionText: 'Review',
-                onActionPressed: () {},
-              ),
-              const SizedBox(height: 8),
-              _buildActivityItem(
-                icon: Icons.settings_outlined,
-                iconBg: AppColors.surfaceContainerHigh,
-                iconColor: AppColors.primary,
-                title: 'System configuration updated by System Admin.',
-                time: '2 hours ago',
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.secondaryContainer.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(AppConstants.radiusFull),
+                  border: Border.all(color: AppColors.secondary.withOpacity(0.3)),
+                ),
+                child: const Text(
+                  'package_reports ^1.0.0',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.secondary,
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Center(
-            child: TextButton(
-              onPressed: () {},
-              child: const Text(
-                'View All Activity',
-                style: TextStyle(
-                  color: AppColors.secondary,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
+          const SizedBox(height: 14),
+          _buildChartsSection(context),
+          const SizedBox(height: 28),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChartsSection(BuildContext context) {
+    final barData = [
+      ChartData(nome: 'Ene', valor: 140, type: int, color: AppColors.primary),
+      ChartData(nome: 'Feb', valor: 210, type: int, color: const Color(0xFF0284C7)),
+      ChartData(nome: 'Mar', valor: 320, type: int, color: const Color(0xFF10B981)),
+      ChartData(nome: 'Abr', valor: 280, type: int, color: const Color(0xFFF59E0B)),
+      ChartData(nome: 'May', valor: 390, type: int, color: const Color(0xFF6366F1)),
+      ChartData(nome: 'Jun', valor: 450, type: int, color: const Color(0xFFEC4899)),
+    ];
+
+    final circularData = [
+      ChartData(nome: 'Barcos', valor: 45, perc: 45, color: const Color(0xFF0284C7)),
+      ChartData(nome: 'Vehículos', valor: 35, perc: 35, color: const Color(0xFF10B981)),
+      ChartData(nome: 'Empresas', valor: 20, perc: 20, color: const Color(0xFFF59E0B)),
+    ];
+
+    final lineData = [
+      ChartData(nome: 'Lun', valor: 45, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
+      ChartData(nome: 'Mar', valor: 82, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
+      ChartData(nome: 'Mié', valor: 68, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
+      ChartData(nome: 'Jue', valor: 110, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
+      ChartData(nome: 'Vie', valor: 135, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
+      ChartData(nome: 'Sáb', valor: 90, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
+      ChartData(nome: 'Dom', valor: 55, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth > 800;
+
+        final barChartCard = _buildChartContainer(
+          title: 'Registros por Mes (Barras)',
+          subtitle: 'Histórico de ingresos en los últimos 6 meses',
+          icon: Icons.bar_chart_outlined,
+          chart: barChartHorizontal(
+            dados: barData,
+            isTransposed: false,
+            numberFormatSymbol: '',
+          ),
+        );
+
+        final circularChartCard = _buildChartContainer(
+          title: 'Distribución por Tipo (Circular)',
+          subtitle: 'Proporción de usuarios según categoría',
+          icon: Icons.pie_chart_outline,
+          chart: sfCircularChart(
+            dados: circularData,
+          ),
+        );
+
+        final lineChartCard = _buildChartContainer(
+          title: 'Flujo de Actividad Semanal (Líneas)',
+          subtitle: 'Tendencia diaria de flujo de registros en tiempo real',
+          icon: Icons.show_chart_outlined,
+          chart: sfLineCartesianChart(
+            dados: lineData,
+          ),
+        );
+
+        if (isWide) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: barChartCard),
+                  const SizedBox(width: AppConstants.spacingMd),
+                  Expanded(child: circularChartCard),
+                ],
+              ),
+              const SizedBox(height: AppConstants.spacingMd),
+              lineChartCard,
+            ],
+          );
+        } else {
+          return Column(
+            children: [
+              barChartCard,
+              const SizedBox(height: AppConstants.spacingMd),
+              circularChartCard,
+              const SizedBox(height: AppConstants.spacingMd),
+              lineChartCard,
+            ],
+          );
+        }
+      },
+    );
+  }
+
+  Widget _buildChartContainer({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Widget chart,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(AppConstants.spacingMd),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.secondaryContainer.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                ),
+                child: Icon(icon, size: 18, color: AppColors.secondary),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.onSurfaceVariant,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ],
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: AppColors.outlineVariant),
+          const SizedBox(height: 12),
+          ClipRect(
+            child: SizedBox(
+              height: 260,
+              child: chart,
             ),
           ),
         ],

@@ -36,8 +36,9 @@ dependencies:
   cupertino_icons: ^1.0.8
   http: ^1.6.0
   shared_preferences: ^2.5.5
-  lottie: ^3.5.1
+  lottie: ^3.3.0
   rflutter_alert: ^2.0.7
+  package_reports: ^1.0.0
 
 dev_dependencies:
   flutter_test:

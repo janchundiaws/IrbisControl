@@ -3,6 +3,7 @@ import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/controllers/auth_controller.dart';
 import 'package:frontend/models/user_model.dart';
+import 'package:frontend/views/screens/user_registration_screen.dart';
 
 class UserManagementPage extends StatefulWidget {
   final VoidCallback onAddUserPressed;
@@ -46,132 +47,489 @@ class _UserManagementPageState extends State<UserManagementPage> {
 
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (context) {
+        bool obscurePassword = true;
+        bool isSaving = false;
+
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Row(
-                children: [
-                  Icon(Icons.edit_outlined, color: AppColors.primary),
-                  SizedBox(width: 8),
-                  Text('Editar Usuario'),
-                ],
-              ),
-              content: Form(
-                key: formKey,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextFormField(
-                        controller: nombresController,
-                        decoration: const InputDecoration(labelText: 'Nombres'),
-                        validator: (v) => v == null || v.trim().isEmpty ? 'Requerido' : null,
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: apellidosController,
-                        decoration: const InputDecoration(labelText: 'Apellidos'),
-                        validator: (v) => v == null || v.trim().isEmpty ? 'Requerido' : null,
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: cedulaController,
-                        decoration: const InputDecoration(labelText: 'Cédula'),
-                        validator: (v) => v == null || v.trim().isEmpty ? 'Requerido' : null,
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: correoController,
-                        decoration: const InputDecoration(labelText: 'Correo (Opcional)'),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: direccionController,
-                        decoration: const InputDecoration(labelText: 'Dirección (Opcional)'),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: passwordController,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Contraseña (Dejar vacío para no cambiar)',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        value: selectedTipo,
-                        decoration: const InputDecoration(labelText: 'Tipo de Registro'),
-                        items: const [
-                          DropdownMenuItem(value: 'auto', child: Text('Vehículos (Auto)')),
-                          DropdownMenuItem(value: 'barco', child: Text('Marítimo (Barco)')),
-                          DropdownMenuItem(value: 'empresa', child: Text('Corporativo (Empresa)')),
-                        ],
-                        onChanged: (val) => setDialogState(() => selectedTipo = val),
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        value: selectedRol,
-                        decoration: const InputDecoration(labelText: 'Rol de Sistema'),
-                        items: const [
-                          DropdownMenuItem(value: 'basico', child: Text('Básico')),
-                          DropdownMenuItem(value: 'administrador', child: Text('Administrador')),
-                        ],
-                        onChanged: (val) => setDialogState(() => selectedRol = val),
-                      ),
-                      const SizedBox(height: 12),
-                      SwitchListTile(
-                        title: const Text('Usuario Activo'),
-                        value: isActive,
-                        onChanged: (val) => setDialogState(() => isActive = val),
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancelar'),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    if (!formKey.currentState!.validate()) return;
-                    
-                    final data = {
-                      'nombre': nombresController.text.trim(),
-                      'apellido': apellidosController.text.trim(),
-                      'cedula': cedulaController.text.trim(),
-                      'tipo': selectedTipo,
-                      'rol': selectedRol,
-                      'activo': isActive,
-                      'correo': correoController.text.trim().isEmpty ? null : correoController.text.trim(),
-                      'direccion': direccionController.text.trim().isEmpty ? null : direccionController.text.trim(),
-                      if (passwordController.text.isNotEmpty) 'password': passwordController.text,
-                    };
+            final isWide = MediaQuery.of(context).size.width > 640;
 
-                    final response = await _authController.updateUser(user.id, data);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(response.mensaje),
-                          backgroundColor: response.success ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+            return Dialog(
+              backgroundColor: AppColors.surfaceContainerLowest,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+              ),
+              insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Línea decorativa superior
+                    Container(
+                      height: 4,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(AppConstants.radiusLg),
                         ),
-                      );
-                      if (response.success) {
-                        Navigator.pop(context);
-                        _loadUsers();
-                      }
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.onPrimary,
-                  ),
-                  child: const Text('Guardar'),
+                      ),
+                    ),
+                    // Encabezado del modal
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 18, 16, 14),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.secondaryContainer,
+                              borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                            ),
+                            child: const Icon(Icons.edit_outlined, color: AppColors.primary, size: 22),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Editar Usuario',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.onSurface,
+                                    fontFamily: 'Inter',
+                                  ),
+                                ),
+                                Text(
+                                  '${user.nombre} ${user.apellido} • ID: ${user.cedula}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close, color: AppColors.onSurfaceVariant),
+                            tooltip: 'Cerrar',
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1, thickness: 1, color: AppColors.outlineVariant),
+                    // Contenido del formulario
+                    Flexible(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: Form(
+                          key: formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Sección 1: Datos Personales
+                              const Row(
+                                children: [
+                                  Icon(Icons.badge_outlined, size: 18, color: AppColors.primary),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Datos Personales',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary,
+                                      fontFamily: 'Inter',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              if (isWide)
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: nombresController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Nombres *',
+                                          prefixIcon: Icon(Icons.person_outline, size: 20, color: AppColors.onSurfaceVariant),
+                                        ),
+                                        validator: (v) => v == null || v.trim().isEmpty ? 'Requerido' : null,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: apellidosController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Apellidos *',
+                                          prefixIcon: Icon(Icons.person_outline, size: 20, color: AppColors.onSurfaceVariant),
+                                        ),
+                                        validator: (v) => v == null || v.trim().isEmpty ? 'Requerido' : null,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else ...[
+                                TextFormField(
+                                  controller: nombresController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Nombres *',
+                                    prefixIcon: Icon(Icons.person_outline, size: 20, color: AppColors.onSurfaceVariant),
+                                  ),
+                                  validator: (v) => v == null || v.trim().isEmpty ? 'Requerido' : null,
+                                ),
+                                const SizedBox(height: 12),
+                                TextFormField(
+                                  controller: apellidosController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Apellidos *',
+                                    prefixIcon: Icon(Icons.person_outline, size: 20, color: AppColors.onSurfaceVariant),
+                                  ),
+                                  validator: (v) => v == null || v.trim().isEmpty ? 'Requerido' : null,
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              if (isWide)
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: cedulaController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Cédula / Identificación *',
+                                          prefixIcon: Icon(Icons.badge_outlined, size: 20, color: AppColors.onSurfaceVariant),
+                                        ),
+                                        validator: (v) => v == null || v.trim().isEmpty ? 'Requerido' : null,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: correoController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Correo Electrónico (Opcional)',
+                                          prefixIcon: Icon(Icons.email_outlined, size: 20, color: AppColors.onSurfaceVariant),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else ...[
+                                TextFormField(
+                                  controller: cedulaController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Cédula / Identificación *',
+                                    prefixIcon: Icon(Icons.badge_outlined, size: 20, color: AppColors.onSurfaceVariant),
+                                  ),
+                                  validator: (v) => v == null || v.trim().isEmpty ? 'Requerido' : null,
+                                ),
+                                const SizedBox(height: 12),
+                                TextFormField(
+                                  controller: correoController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Correo Electrónico (Opcional)',
+                                    prefixIcon: Icon(Icons.email_outlined, size: 20, color: AppColors.onSurfaceVariant),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: direccionController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Dirección Domiciliaria (Opcional)',
+                                  prefixIcon: Icon(Icons.location_on_outlined, size: 20, color: AppColors.onSurfaceVariant),
+                                ),
+                              ),
+                              const SizedBox(height: 22),
+
+                              // Sección 2: Seguridad y Permisos
+                              const Row(
+                                children: [
+                                  Icon(Icons.shield_outlined, size: 18, color: AppColors.primary),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Seguridad y Permisos',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary,
+                                      fontFamily: 'Inter',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              if (isWide)
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: DropdownButtonFormField<String>(
+                                        value: selectedRol,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Rol de Sistema',
+                                          prefixIcon: Icon(Icons.admin_panel_settings_outlined, size: 20, color: AppColors.onSurfaceVariant),
+                                        ),
+                                        items: const [
+                                          DropdownMenuItem(value: 'basico', child: Text('Básico')),
+                                          DropdownMenuItem(value: 'administrador', child: Text('Administrador')),
+                                        ],
+                                        onChanged: (val) => setDialogState(() => selectedRol = val),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: DropdownButtonFormField<String>(
+                                        value: selectedTipo,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Tipo de Registro',
+                                          prefixIcon: Icon(Icons.category_outlined, size: 20, color: AppColors.onSurfaceVariant),
+                                        ),
+                                        items: const [
+                                          DropdownMenuItem(value: 'auto', child: Text('Vehículos (Auto)')),
+                                          DropdownMenuItem(value: 'barco', child: Text('Marítimo (Barco)')),
+                                          DropdownMenuItem(value: 'empresa', child: Text('Corporativo (Empresa)')),
+                                        ],
+                                        onChanged: (val) => setDialogState(() => selectedTipo = val),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else ...[
+                                DropdownButtonFormField<String>(
+                                  value: selectedRol,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Rol de Sistema',
+                                    prefixIcon: Icon(Icons.admin_panel_settings_outlined, size: 20, color: AppColors.onSurfaceVariant),
+                                  ),
+                                  items: const [
+                                    DropdownMenuItem(value: 'basico', child: Text('Básico')),
+                                    DropdownMenuItem(value: 'administrador', child: Text('Administrador')),
+                                  ],
+                                  onChanged: (val) => setDialogState(() => selectedRol = val),
+                                ),
+                                const SizedBox(height: 12),
+                                DropdownButtonFormField<String>(
+                                  value: selectedTipo,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Tipo de Registro',
+                                    prefixIcon: Icon(Icons.category_outlined, size: 20, color: AppColors.onSurfaceVariant),
+                                  ),
+                                  items: const [
+                                    DropdownMenuItem(value: 'auto', child: Text('Vehículos (Auto)')),
+                                    DropdownMenuItem(value: 'barco', child: Text('Marítimo (Barco)')),
+                                    DropdownMenuItem(value: 'empresa', child: Text('Corporativo (Empresa)')),
+                                  ],
+                                  onChanged: (val) => setDialogState(() => selectedTipo = val),
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              if (isWide)
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: passwordController,
+                                        obscureText: obscurePassword,
+                                        decoration: InputDecoration(
+                                          labelText: 'Nueva Contraseña',
+                                          hintText: 'Dejar vacío para no cambiar',
+                                          prefixIcon: const Icon(Icons.lock_outline, size: 20, color: AppColors.onSurfaceVariant),
+                                          suffixIcon: IconButton(
+                                            icon: Icon(
+                                              obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                              size: 18,
+                                              color: AppColors.onSurfaceVariant,
+                                            ),
+                                            onPressed: () => setDialogState(() => obscurePassword = !obscurePassword),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.surface,
+                                          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                                          border: Border.all(color: AppColors.outlineVariant),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  const Text(
+                                                    'Estado del Usuario',
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: AppColors.onSurface,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    isActive ? 'Activo y habilitado' : 'Inactivo / bloqueado',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      color: isActive ? AppColors.success : AppColors.onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Switch(
+                                              value: isActive,
+                                              activeColor: AppColors.primary,
+                                              onChanged: (val) => setDialogState(() => isActive = val),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else ...[
+                                TextFormField(
+                                  controller: passwordController,
+                                  obscureText: obscurePassword,
+                                  decoration: InputDecoration(
+                                    labelText: 'Nueva Contraseña',
+                                    hintText: 'Dejar vacío para no cambiar',
+                                    prefixIcon: const Icon(Icons.lock_outline, size: 20, color: AppColors.onSurfaceVariant),
+                                    suffixIcon: IconButton(
+                                      icon: Icon(
+                                        obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                        size: 18,
+                                        color: AppColors.onSurfaceVariant,
+                                      ),
+                                      onPressed: () => setDialogState(() => obscurePassword = !obscurePassword),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                                    border: Border.all(color: AppColors.outlineVariant),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              'Estado del Usuario',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.onSurface,
+                                              ),
+                                            ),
+                                            Text(
+                                              isActive ? 'Activo y habilitado' : 'Inactivo / bloqueado',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: isActive ? AppColors.success : AppColors.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Switch(
+                                        value: isActive,
+                                        activeColor: AppColors.primary,
+                                        onChanged: (val) => setDialogState(() => isActive = val),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1, thickness: 1, color: AppColors.outlineVariant),
+                    // Acciones del modal
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          OutlinedButton(
+                            onPressed: isSaving ? null : () => Navigator.pop(context),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(110, 40),
+                            ),
+                            child: const Text('Cancelar'),
+                          ),
+                          const SizedBox(width: 12),
+                          ElevatedButton.icon(
+                            onPressed: isSaving
+                                ? null
+                                : () async {
+                                    if (!formKey.currentState!.validate()) return;
+                                    setDialogState(() => isSaving = true);
+
+                                    final data = {
+                                      'nombre': nombresController.text.trim(),
+                                      'apellido': apellidosController.text.trim(),
+                                      'cedula': cedulaController.text.trim(),
+                                      'tipo': selectedTipo,
+                                      'rol': selectedRol,
+                                      'activo': isActive,
+                                      'correo': correoController.text.trim().isEmpty ? null : correoController.text.trim(),
+                                      'direccion': direccionController.text.trim().isEmpty ? null : direccionController.text.trim(),
+                                      if (passwordController.text.isNotEmpty) 'password': passwordController.text,
+                                    };
+
+                                    final response = await _authController.updateUser(user.id, data);
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(response.mensaje),
+                                          backgroundColor: response.success ? AppColors.success : AppColors.error,
+                                        ),
+                                      );
+                                      if (response.success) {
+                                        Navigator.pop(context);
+                                        _loadUsers();
+                                      } else {
+                                        setDialogState(() => isSaving = false);
+                                      }
+                                    }
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: AppColors.onPrimary,
+                              minimumSize: const Size(160, 40),
+                            ),
+                            icon: isSaving
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.check, size: 18),
+                            label: Text(isSaving ? 'Guardando...' : 'Guardar Cambios'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             );
           },
         );
@@ -209,10 +567,14 @@ class _UserManagementPageState extends State<UserManagementPage> {
               const SizedBox(width: 8),
               ElevatedButton.icon(
                 onPressed: () async {
-                  widget.onAddUserPressed();
-                  // Recargar usuarios cuando regrese
-                  await Future.delayed(const Duration(seconds: 1));
-                  _loadUsers();
+                  final result = await showDialog<bool>(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (context) => const UserRegistrationScreen(isDialog: true),
+                  );
+                  if (result == true || mounted) {
+                    _loadUsers();
+                  }
                 },
                 icon: const Icon(Icons.person_add_alt_1_outlined, size: 16),
                 label: const Text('Agregar Usuario'),
@@ -270,6 +632,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
                       child: DataTable(
                         headingRowColor: WidgetStateProperty.all(AppColors.surfaceContainerLow),
                         columns: const [
+                          DataColumn(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold))),                          
                           DataColumn(label: Text('Usuario', style: TextStyle(fontWeight: FontWeight.bold))),
                           DataColumn(label: Text('Cédula', style: TextStyle(fontWeight: FontWeight.bold))),
                           DataColumn(label: Text('Contraseña Cifrada', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -278,22 +641,17 @@ class _UserManagementPageState extends State<UserManagementPage> {
                           DataColumn(label: Text('Tipo', style: TextStyle(fontWeight: FontWeight.bold))),
                           DataColumn(label: Text('Rol', style: TextStyle(fontWeight: FontWeight.bold))),
                           DataColumn(label: Text('Estado', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold))),
                         ],
                         rows: _authController.users.map((user) {
                           return DataRow(cells: [
                             DataCell(
-                              Row(
-                                children: [
-                                  const CircleAvatar(
-                                    backgroundColor: AppColors.surfaceContainerHigh,
-                                    radius: 14,
-                                    child: Icon(Icons.person, size: 16, color: AppColors.primary),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(user.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                ],
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                                onPressed: () => _showEditUserDialog(user),
                               ),
+                            ),
+                            DataCell(
+                              Text(user.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
                             ),
                             DataCell(Text(user.cedula)),
                             DataCell(_PasswordCell(password: user.passwordHash)),
@@ -316,12 +674,6 @@ class _UserManagementPageState extends State<UserManagementPage> {
                                 ),
                               ),
                             )),
-                            DataCell(
-                              IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 18),
-                                onPressed: () => _showEditUserDialog(user),
-                              ),
-                            ),
                           ]);
                         }).toList(),
                       ),
