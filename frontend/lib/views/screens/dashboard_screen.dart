@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:rflutter_alert/rflutter_alert.dart';
 import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/controllers/auth_controller.dart';
 import 'package:frontend/views/screens/dashboard_overview_page.dart';
 import 'package:frontend/views/screens/user_management_page.dart';
@@ -37,6 +40,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // Recargar estados al volver del formulario de registro
       setState(() {});
     });
+  }
+
+  void _confirmLogout() {
+    Alert(
+      context: context,
+      type: AlertType.warning,
+      title: "Cerrar Sesión",
+      desc: "¿Estás seguro de que deseas cerrar tu sesión?",
+      style: AlertStyle(
+        animationType: AnimationType.fromTop,
+        isCloseButton: false,
+        isOverlayTapDismiss: true,
+        descStyle: const TextStyle(
+          fontSize: 14,
+          color: AppColors.onSurfaceVariant,
+          fontFamily: 'Inter',
+        ),
+        titleStyle: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: AppColors.primary,
+          fontFamily: 'Inter',
+        ),
+        alertBorder: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+          side: const BorderSide(color: AppColors.outlineVariant),
+        ),
+        titleTextAlign: TextAlign.center,
+        descTextAlign: TextAlign.center,
+      ),
+      buttons: [
+        DialogButton(
+          onPressed: () => Navigator.pop(context),
+          color: AppColors.surfaceContainerHigh,
+          radius: BorderRadius.circular(AppConstants.radiusSm),
+          child: const Text(
+            "Cancelar",
+            style: TextStyle(
+              color: AppColors.onSurfaceVariant,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Inter',
+            ),
+          ),
+        ),
+        DialogButton(
+          onPressed: () async {
+            Navigator.pop(context);
+            await AuthController().logout();
+            if (mounted) {
+              Navigator.pushReplacementNamed(context, '/login');
+            }
+          },
+          color: AppColors.primary,
+          radius: BorderRadius.circular(AppConstants.radiusSm),
+          child: const Text(
+            "Cerrar Sesión",
+            style: TextStyle(
+              color: AppColors.onPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Inter',
+            ),
+          ),
+        ),
+      ],
+    ).show();
   }
 
   @override
@@ -85,6 +155,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _currentIndex = 0;
     }
 
+    // En web o pantallas amplias se despliega el menú lateral izquierdo
+    final bool isSidebar = kIsWeb || MediaQuery.of(context).size.width >= 768;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -93,19 +166,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             const Icon(Icons.admin_panel_settings, color: AppColors.primary, size: 24),
             const SizedBox(width: 8),
-            Text('Irbis - ${userRole.toUpperCase()}'),
+            Text('${AppConstants.appName} - ${userRole.toUpperCase()}'),
           ],
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout, color: AppColors.onSurfaceVariant),
             tooltip: 'Cerrar Sesión',
-            onPressed: () async {
-              await AuthController().logout();
-              if (mounted) {
-                Navigator.pushReplacementNamed(context, '/login');
-              }
-            },
+            onPressed: _confirmLogout,
           ),
         ],
         bottom: PreferredSize(
@@ -118,8 +186,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       body: allowedItems.isEmpty
           ? const Center(child: Text('Sin permisos para visualizar contenido.'))
-          : allowedItems[_currentIndex].widget,
-      bottomNavigationBar: allowedItems.isEmpty
+          : isSidebar
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildSidebar(allowedItems),
+                    Expanded(
+                      child: allowedItems[_currentIndex].widget,
+                    ),
+                  ],
+                )
+              : allowedItems[_currentIndex].widget,
+      bottomNavigationBar: (allowedItems.isEmpty || isSidebar)
           ? null
           : BottomNavigationBar(
               currentIndex: _currentIndex,
@@ -142,6 +220,76 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 );
               }).toList(),
             ),
+    );
+  }
+
+  // Menú lateral izquierdo para versión Web
+  Widget _buildSidebar(List<_DashboardMenuItem> items) {
+    return Container(
+      width: 250,
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        border: Border(
+          right: BorderSide(color: AppColors.outlineVariant, width: 1.0),
+        ),
+      ),
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 6),
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final isSelected = _currentIndex == index;
+          return InkWell(
+            borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+            onTap: () {
+              setState(() {
+                _currentIndex = index;
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: isSelected ? AppColors.secondaryContainer : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                border: isSelected
+                    ? Border.all(color: AppColors.primary.withOpacity(0.3), width: 1)
+                    : null,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    isSelected ? item.activeIcon : item.icon,
+                    color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      item.label,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                        color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ),
+                  if (isSelected)
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

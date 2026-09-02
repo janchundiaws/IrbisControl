@@ -4,6 +4,7 @@ import 'package:frontend/controllers/auth_controller.dart';
 import 'package:frontend/views/screens/login_screen.dart';
 import 'package:frontend/views/screens/dashboard_screen.dart';
 import 'package:frontend/views/screens/user_registration_screen.dart';
+import 'package:frontend/core/constants/app_constants.dart';
 
 void main() async {
   // Asegura la inicialización de canales nativos (necesario para SharedPreferences)
@@ -24,7 +25,7 @@ class MyApp extends StatelessWidget {
     final authController = AuthController();
     
     return MaterialApp(
-      title: 'Irbis Control',
+      title: AppConstants.appName,
       theme: AppTheme.lightTheme,
       debugShowCheckedModeBanner: false,
       // Redirige al Dashboard si ya tiene sesión guardada, de lo contrario al Login
