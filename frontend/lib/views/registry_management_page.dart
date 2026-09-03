@@ -1232,10 +1232,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      user.rol == 'administrador'
-                          ? 'Visualizando registros de: ${targetUser.fullName} (${targetUser.tipo.toUpperCase()})'
-                          : 'Su cuenta está asociada a registros de tipo: ${user.tipo.toUpperCase()}',
+                    const Text('Visualización de registros',
                       style: TextStyle(
                         fontSize: 14, color: AppColors.onSurfaceVariant,
                       ),
@@ -1283,7 +1280,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                   const Icon(Icons.person_search_outlined, color: AppColors.primary, size: 20),
                   const SizedBox(width: 12),
                   const Text(
-                    'Visualizar registros de:',
+                    'Registros de:',
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                   ),
                   const SizedBox(width: 16),

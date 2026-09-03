@@ -225,7 +225,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ],
                 ),
-      bottomNavigationBar: (!isMobile || allowedItems.isEmpty)
+      bottomNavigationBar: (kIsWeb)
           ? null
           : BottomNavigationBar(
               currentIndex: _currentIndex,
