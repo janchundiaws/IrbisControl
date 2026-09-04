@@ -20,7 +20,6 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
   final _direccionController = TextEditingController();
   final _passwordController = TextEditingController();
   
-  String? _selectedTipo;
   String? _selectedRol;
   String? _infoMessage;
   bool _isSuccess = false;
@@ -44,12 +43,6 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
     });
 
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedTipo == null) {
-      setState(() {
-        _infoMessage = 'Por favor seleccione un Tipo de Registro';
-      });
-      return;
-    }
     if (_selectedRol == null) {
       setState(() {
         _infoMessage = 'Por favor seleccione un Rol de Acceso';
@@ -62,7 +55,6 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
       _nombresController.text.trim(),
       _apellidosController.text.trim(),
       _cedulaController.text.trim(),
-      _selectedTipo!,
       _passwordController.text,
       correo: _correoController.text.trim().isEmpty ? null : _correoController.text.trim(),
       direccion: _direccionController.text.trim().isEmpty ? null : _direccionController.text.trim(),
@@ -82,7 +74,6 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
       _correoController.clear();
       _direccionController.clear();
       _passwordController.clear();
-      _selectedTipo = null;
       _selectedRol = null;
       
       // Regresar después de un breve delay
@@ -361,22 +352,6 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: DropdownButtonFormField<String>(
-                            value: _selectedTipo,
-                            items: const [
-                              DropdownMenuItem(value: 'auto', child: Text('Vehículos (Auto)')),
-                              DropdownMenuItem(value: 'barco', child: Text('Marítimo (Barco)')),
-                              DropdownMenuItem(value: 'empresa', child: Text('Corporativo (Empresa)')),
-                            ],
-                            onChanged: (val) => setState(() => _selectedTipo = val),
-                            decoration: const InputDecoration(
-                              labelText: 'Tipo de Registro *',
-                              prefixIcon: Icon(Icons.category_outlined, size: 20, color: AppColors.onSurfaceVariant),
-                            ),
-                          ),
-                        ),
                       ],
                     )
                   else ...[
@@ -390,20 +365,6 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Rol de Usuario *',
                         prefixIcon: Icon(Icons.admin_panel_settings_outlined, size: 20, color: AppColors.onSurfaceVariant),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      value: _selectedTipo,
-                      items: const [
-                        DropdownMenuItem(value: 'auto', child: Text('Vehículos (Auto)')),
-                        DropdownMenuItem(value: 'barco', child: Text('Marítimo (Barco)')),
-                        DropdownMenuItem(value: 'empresa', child: Text('Corporativo (Empresa)')),
-                      ],
-                      onChanged: (val) => setState(() => _selectedTipo = val),
-                      decoration: const InputDecoration(
-                        labelText: 'Tipo de Registro *',
-                        prefixIcon: Icon(Icons.category_outlined, size: 20, color: AppColors.onSurfaceVariant),
                       ),
                     ),
                   ],

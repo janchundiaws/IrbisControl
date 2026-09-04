@@ -3,21 +3,36 @@ from typing import Optional, Dict, Any
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict
 
-class UserType(str, Enum):
-    BARCO = "barco"
-    AUTO = "auto"
-    EMPRESA = "empresa"
-
 class UserRole(str, Enum):
     BASICO = "basico"
     ADMINISTRADOR = "administrador"
+
+class TipoEnum(str, Enum):
+    BARCO = "barco"
+    INDUSTRIA = "industria"
+    CAMARONERA = "camaronera"
+
+class Tipo(BaseModel):
+    id: Optional[str] = None
+    usuario_id: str
+    tipo: TipoEnum
+    nombre: str
+    observacion: Optional[str] = None
+    fecha_creacion: Optional[datetime] = None
+
+class PLC(BaseModel):
+    id: Optional[str] = None
+    tipo_id: str
+    nombre: str
+    ubicacion: str
+    observacion: Optional[str] = None
+    fecha_creacion: Optional[datetime] = None
 
 class Usuario(BaseModel):
     id: Optional[str] = None
     nombre: str
     apellido: str
     cedula: str
-    tipo: UserType
     rol: UserRole = UserRole.BASICO
     activo: bool = True
     correo: Optional[str] = None
@@ -26,10 +41,10 @@ class Usuario(BaseModel):
 
 class Registro(BaseModel):
     model_config = ConfigDict(extra="allow")
-
     id: Optional[str] = None
-    usuario_id: str
+    plc_id: str
     fecha_registro: Optional[datetime] = None
+    usuario_id: Optional[str] = None
 
 class Configuracion(BaseModel):
     id: Optional[str] = None
@@ -40,7 +55,7 @@ class Configuracion(BaseModel):
 
 # Reglas del Dominio para campos mínimos requeridos según el tipo de registro
 REQUIRED_FIELDS_BY_TYPE = {
-    "barco": {"fecha","hora","origen","nombre_embarcacion"},
-    "auto": {"fecha","hora","origen","placa"},
-    "empresa": {"fecha","hora","origen","ruc"}
+    "barco": {"fecha","hora","plc_id"},
+    "industria": {"fecha","hora","plc_id"},
+    "camaronera": {"fecha","hora","plc_id"}
 }

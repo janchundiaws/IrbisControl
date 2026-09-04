@@ -41,7 +41,6 @@ class _UserManagementPageState extends State<UserManagementPage> {
     final correoController = TextEditingController(text: user.correo ?? '');
     final direccionController = TextEditingController(text: user.direccion ?? '');
     final passwordController = TextEditingController();
-    String? selectedTipo = user.tipo;
     String? selectedRol = user.rol;
     bool isActive = user.activo;
 
@@ -283,22 +282,6 @@ class _UserManagementPageState extends State<UserManagementPage> {
                                         onChanged: (val) => setDialogState(() => selectedRol = val),
                                       ),
                                     ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: DropdownButtonFormField<String>(
-                                        value: selectedTipo,
-                                        decoration: const InputDecoration(
-                                          labelText: 'Tipo de Registro',
-                                          prefixIcon: Icon(Icons.category_outlined, size: 20, color: AppColors.onSurfaceVariant),
-                                        ),
-                                        items: const [
-                                          DropdownMenuItem(value: 'auto', child: Text('Vehículos (Auto)')),
-                                          DropdownMenuItem(value: 'barco', child: Text('Marítimo (Barco)')),
-                                          DropdownMenuItem(value: 'empresa', child: Text('Corporativo (Empresa)')),
-                                        ],
-                                        onChanged: (val) => setDialogState(() => selectedTipo = val),
-                                      ),
-                                    ),
                                   ],
                                 )
                               else ...[
@@ -313,20 +296,6 @@ class _UserManagementPageState extends State<UserManagementPage> {
                                     DropdownMenuItem(value: 'administrador', child: Text('Administrador')),
                                   ],
                                   onChanged: (val) => setDialogState(() => selectedRol = val),
-                                ),
-                                const SizedBox(height: 12),
-                                DropdownButtonFormField<String>(
-                                  value: selectedTipo,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Tipo de Registro',
-                                    prefixIcon: Icon(Icons.category_outlined, size: 20, color: AppColors.onSurfaceVariant),
-                                  ),
-                                  items: const [
-                                    DropdownMenuItem(value: 'auto', child: Text('Vehículos (Auto)')),
-                                    DropdownMenuItem(value: 'barco', child: Text('Marítimo (Barco)')),
-                                    DropdownMenuItem(value: 'empresa', child: Text('Corporativo (Empresa)')),
-                                  ],
-                                  onChanged: (val) => setDialogState(() => selectedTipo = val),
                                 ),
                               ],
                               const SizedBox(height: 12),
@@ -486,7 +455,6 @@ class _UserManagementPageState extends State<UserManagementPage> {
                                       'nombre': nombresController.text.trim(),
                                       'apellido': apellidosController.text.trim(),
                                       'cedula': cedulaController.text.trim(),
-                                      'tipo': selectedTipo,
                                       'rol': selectedRol,
                                       'activo': isActive,
                                       'correo': correoController.text.trim().isEmpty ? null : correoController.text.trim(),
@@ -637,8 +605,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
                           DataColumn(label: Text('Cédula', style: TextStyle(fontWeight: FontWeight.bold))),
                           DataColumn(label: Text('Contraseña Cifrada', style: TextStyle(fontWeight: FontWeight.bold))),
                           DataColumn(label: Text('Correo', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('Dirección', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('Tipo', style: TextStyle(fontWeight: FontWeight.bold))),
+                          DataColumn(label: Text('Dirección', style: TextStyle(fontWeight: FontWeight.bold))),                          
                           DataColumn(label: Text('Rol', style: TextStyle(fontWeight: FontWeight.bold))),
                           DataColumn(label: Text('Estado', style: TextStyle(fontWeight: FontWeight.bold))),
                         ],
@@ -657,7 +624,6 @@ class _UserManagementPageState extends State<UserManagementPage> {
                             DataCell(_PasswordCell(password: user.passwordHash)),
                             DataCell(Text(user.correo ?? 'N/A')),
                             DataCell(Text(user.direccion ?? 'N/A')),
-                            DataCell(Text(user.tipo.toUpperCase())),
                             DataCell(Text(user.rol.toUpperCase())),
                             DataCell(Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

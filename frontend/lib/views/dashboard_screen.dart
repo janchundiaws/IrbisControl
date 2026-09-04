@@ -6,6 +6,7 @@ import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/controllers/auth_controller.dart';
 import 'package:frontend/views/dashboard_overview_page.dart';
 import 'package:frontend/views/user_management_page.dart';
+import 'package:frontend/views/type_management_page.dart';
 import 'package:frontend/views/registry_management_page.dart';
 import 'package:frontend/views/settings_page.dart';
 
@@ -131,6 +132,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         icon: Icons.group_outlined,
         activeIcon: Icons.group,
         widget: UserManagementPage(onAddUserPressed: _navigateToAddUser),
+        allowedRoles: const ['administrador'], // Solo el rol administrador
+      ),
+      _DashboardMenuItem(
+        label: 'Tipos',
+        icon: Icons.category_outlined,
+        activeIcon: Icons.category,
+        widget: const TypeManagementPage(),
         allowedRoles: const ['administrador'], // Solo el rol administrador
       ),
       _DashboardMenuItem(

@@ -27,3 +27,11 @@ class ConfigurationNotFoundError(DomainException):
 class ValidationError(DomainException):
     def __init__(self, message: str):
         super().__init__(message)
+
+class TypeNotFoundError(DomainException):
+    def __init__(self, message: str = "Tipo no encontrado"):
+        super().__init__(message)
+
+class PLCNotFoundError(DomainException):
+    def __init__(self, message: str = "PLC no encontrado"):
+        super().__init__(message)

@@ -8,6 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.adapters.outbound.mongodb.connection import MongoDBConnection
 from app.adapters.inbound.auth_router import router as auth_router
 from app.adapters.inbound.registry_router import router as registry_router
+from app.adapters.inbound.type_router import router as type_router
+from app.adapters.inbound.plc_router import router as plc_router
 from app.adapters.inbound.config_router import router as config_router
 from app.adapters.inbound.dtos import ApiResponse
 from app.domain.exceptions import DomainException
@@ -44,10 +46,11 @@ app.add_middleware(
 async def domain_exception_handler(request, exc: DomainException):
     from app.domain.exceptions import (
         UserAlreadyExistsError, UserNotFoundError,
-        InvalidCredentialsError, RegistryNotFoundError
+        InvalidCredentialsError, RegistryNotFoundError,
+        TypeNotFoundError, PLCNotFoundError
     )
     status_code = status.HTTP_400_BAD_REQUEST
-    if isinstance(exc, (UserNotFoundError, RegistryNotFoundError)):
+    if isinstance(exc, (UserNotFoundError, RegistryNotFoundError, TypeNotFoundError, PLCNotFoundError)):
         status_code = status.HTTP_404_NOT_FOUND
     elif isinstance(exc, InvalidCredentialsError):
         status_code = status.HTTP_401_UNAUTHORIZED
@@ -113,6 +116,8 @@ async def catch_all_exception_handler(request, exc: Exception):
 
 app.include_router(auth_router)
 app.include_router(registry_router)
+app.include_router(type_router)
+app.include_router(plc_router)
 app.include_router(config_router)
 
 @app.get("/", tags=["General"], response_model=ApiResponse)

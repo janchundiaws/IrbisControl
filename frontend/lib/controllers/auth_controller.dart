@@ -78,7 +78,6 @@ class AuthController extends ChangeNotifier {
     String nombre,
     String apellido,
     String cedula,
-    String tipo,
     String password, {
     String? correo,
     String? direccion,
@@ -95,7 +94,6 @@ class AuthController extends ChangeNotifier {
           'nombre': nombre,
           'apellido': apellido,
           'cedula': cedula,
-          'tipo': tipo,
           'password': password,
           if (correo != null) 'correo': correo,
           if (direccion != null) 'direccion': direccion,

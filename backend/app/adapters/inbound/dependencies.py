@@ -3,9 +3,13 @@ from fastapi.security import OAuth2PasswordBearer
 from app.adapters.outbound.mongodb.user_mongo_repository import UserMongoRepository
 from app.adapters.outbound.mongodb.registry_mongo_repository import RegistryMongoRepository
 from app.adapters.outbound.mongodb.config_mongo_repository import ConfigMongoRepository
+from app.adapters.outbound.mongodb.type_mongo_repository import TypeMongoRepository
+from app.adapters.outbound.mongodb.plc_mongo_repository import PLCMongoRepository
 from app.ports.inbound.auth_usecase import AuthUseCase
 from app.ports.inbound.registry_usecase import RegistryUseCase
 from app.ports.inbound.config_usecase import ConfigUseCase
+from app.ports.inbound.type_usecase import TypeUseCase
+from app.ports.inbound.plc_usecase import PLCUseCase
 from app.core.security import decode_access_token
 from app.domain.models import Usuario
 
@@ -16,15 +20,23 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login-swagger", auto_error=
 user_repository = UserMongoRepository()
 registry_repository = RegistryMongoRepository()
 config_repository = ConfigMongoRepository()
+type_repository = TypeMongoRepository()
+plc_repository = PLCMongoRepository()
 
 def get_auth_usecase() -> AuthUseCase:
     return AuthUseCase(user_repository)
 
 def get_registry_usecase() -> RegistryUseCase:
-    return RegistryUseCase(registry_repository, user_repository)
+    return RegistryUseCase(registry_repository, plc_repository, user_repository)
 
 def get_config_usecase() -> ConfigUseCase:
     return ConfigUseCase(config_repository)
+
+def get_type_usecase() -> TypeUseCase:
+    return TypeUseCase(type_repository, user_repository)
+
+def get_plc_usecase() -> PLCUseCase:
+    return PLCUseCase(plc_repository, type_repository)
 
 async def get_current_user(
     token: str = Depends(oauth2_scheme),

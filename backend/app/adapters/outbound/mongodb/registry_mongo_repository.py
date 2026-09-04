@@ -13,6 +13,11 @@ class RegistryMongoRepository(RegistryRepository):
         doc_id = str(doc.pop("_id"))
         return Registro(id=doc_id, **doc)
 
+    async def get_by_plc_id(self, plc_id: str) -> Optional[list[Registro]]:
+        cursor = self.collection.find({"plc_id": plc_id})
+        docs = await cursor.to_list(length=1000)
+        return [self._to_entity(doc) for doc in docs] if docs else []
+
     async def get_by_user_id(self, user_id: str) -> Optional[list[Registro]]:
         cursor = self.collection.find({"usuario_id": user_id})
         docs = await cursor.to_list(length=100)
