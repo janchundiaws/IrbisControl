@@ -5,6 +5,7 @@ import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/controllers/auth_controller.dart';
 import 'package:frontend/views/dashboard_overview_page.dart';
+import 'package:frontend/views/resumen_page.dart';
 import 'package:frontend/views/user_management_page.dart';
 import 'package:frontend/views/type_management_page.dart';
 import 'package:frontend/views/registry_management_page.dart';
@@ -125,6 +126,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         icon: Icons.dashboard_outlined,
         activeIcon: Icons.dashboard,
         widget: DashboardOverviewPage(onAddUserPressed: _navigateToAddUser),
+        allowedRoles: const ['basico', 'administrador'],
+      ),
+      _DashboardMenuItem(
+        label: 'Resúmen',
+        icon: Icons.insert_chart_outlined,
+        activeIcon: Icons.insert_chart,
+        widget: ResumenPage(onAddUserPressed: _navigateToAddUser),
         allowedRoles: const ['basico', 'administrador'],
       ),
       _DashboardMenuItem(

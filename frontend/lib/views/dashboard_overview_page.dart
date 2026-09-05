@@ -55,89 +55,83 @@ class DashboardOverviewPage extends StatelessWidget with Charts {
           // Metrics Bento Grid
           LayoutBuilder(
             builder: (context, constraints) {
-              final isWide = constraints.maxWidth > 600;
-              return GridView.count(
-                crossAxisCount: isWide ? 3 : 1,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: AppConstants.spacingMd,
-                crossAxisSpacing: AppConstants.spacingMd,
-                childAspectRatio: isWide ? 1.4 : 2.5,
-                children: [
-                  _buildMetricCard(
-                    title: 'TOTAL USERS',
-                    value: '12,450',
-                    icon: Icons.group_outlined,
-                    iconBgColor: AppColors.secondaryContainer.withOpacity(0.1),
-                    iconColor: AppColors.secondary,
-                    footer: Row(
+              final isWide = constraints.maxWidth > 900;
+              final isTablet = constraints.maxWidth > 600 && !isWide;
+
+              final cards = [
+                _buildKpiCard(
+                  title: 'HORAS DE OPERACIÓN',
+                  value: '164.2 hrs',
+                  icon: Icons.timer_outlined,
+                  color: AppColors.primary,
+                  trend: '+8.4%',
+                  trendPositive: true,
+                  subtitle: 'vs período anterior',
+                ),
+                _buildKpiCard(
+                  title: 'EFICIENCIA GENERAL',
+                  value: '96.8%',
+                  icon: Icons.speed_outlined,
+                  color: const Color(0xFF059669),
+                  trend: '+1.2%',
+                  trendPositive: true,
+                  subtitle: 'rendimiento óptimo',
+                ),
+                _buildKpiCard(
+                  title: 'CONSUMO ENERGÉTICO',
+                  value: '14,850 kWh',
+                  icon: Icons.bolt_outlined,
+                  color: const Color(0xFFD97706),
+                  trend: '-3.5%',
+                  trendPositive: true, // Reducción de consumo es positiva
+                  subtitle: 'ahorro activo',
+                ),
+                _buildKpiCard(
+                  title: 'ALERTAS / TELEMETRÍA',
+                  value: '512 eventos',
+                  icon: Icons.notifications_active_outlined,
+                  color: const Color(0xFF6366F1),
+                  trend: '0 críticas',
+                  trendPositive: true,
+                  subtitle: 'estabilidad 100%',
+                ),
+              ];
+
+              if (isWide) {
+                return Row(
+                  children: cards.map((c) => Expanded(child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: c,
+                  ))).toList(),
+                );
+              } else if (isTablet) {
+                return Column(
+                  children: [
+                    Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF10B981).withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(Icons.trending_up, size: 12, color: Color(0xFF059669)),
-                              SizedBox(width: 2),
-                              Text(
-                                '+5.2%',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF059669),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'vs last month',
-                          style: TextStyle(fontSize: 11, color: AppColors.outline),
-                        ),
+                        Expanded(child: cards[0]),
+                        const SizedBox(width: 12),
+                        Expanded(child: cards[1]),
                       ],
                     ),
-                  ),
-                  _buildMetricCard(
-                    title: 'ACTIVE NOW',
-                    value: '3,102',
-                    icon: Icons.online_prediction_outlined,
-                    iconBgColor: AppColors.primaryContainer.withOpacity(0.1),
-                    iconColor: AppColors.secondary,
-                    footer: Row(
+                    const SizedBox(height: 12),
+                    Row(
                       children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF059669),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Text(
-                          'Live sessions active',
-                          style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
-                        ),
+                        Expanded(child: cards[2]),
+                        const SizedBox(width: 12),
+                        Expanded(child: cards[3]),
                       ],
                     ),
-                  ),
-                  _buildMetricCard(
-                    title: 'NEW (7D)',
-                    value: '845',
-                    icon: Icons.person_add_alt_1_outlined,
-                    iconBgColor: AppColors.surfaceContainerHigh,
-                    iconColor: AppColors.primary,
-                    footer: const Text(
-                      '8% increase from prior week',
-                      style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
-                    ),
-                  ),
-                ],
-              );
+                  ],
+                );
+              } else {
+                return Column(
+                  children: cards.map((c) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: c,
+                  )).toList(),
+                );
+              }
             },
           ),
           const SizedBox(height: 28),
@@ -337,13 +331,14 @@ class DashboardOverviewPage extends StatelessWidget with Charts {
     );
   }
 
-  Widget _buildMetricCard({
+  Widget _buildKpiCard({
     required String title,
     required String value,
     required IconData icon,
-    required Color iconBgColor,
-    required Color iconColor,
-    required Widget footer,
+    required Color color,
+    required String trend,
+    required bool trendPositive,
+    required String subtitle,
   }) {
     return Container(
       padding: const EdgeInsets.all(AppConstants.spacingMd),
@@ -362,33 +357,59 @@ class DashboardOverviewPage extends StatelessWidget with Charts {
                 title,
                 style: const TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.onSurfaceVariant,
                   letterSpacing: 0.8,
                 ),
               ),
               Container(
-                width: 32,
-                height: 32,
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: iconBgColor,
+                  color: color.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 18, color: iconColor),
+                child: Icon(icon, size: 18, color: color),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 28,
+            style: TextStyle(
+              fontSize: 22,
               fontWeight: FontWeight.bold,
-              color: AppColors.primary,
+              color: color,
+              fontFamily: 'Inter',
             ),
           ),
-          const Spacer(),
-          footer,
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: (trendPositive ? const Color(0xFF059669) : AppColors.error).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                ),
+                child: Text(
+                  trend,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: trendPositive ? const Color(0xFF059669) : AppColors.error,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  subtitle,
+                  style: const TextStyle(fontSize: 11, color: AppColors.outline),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
