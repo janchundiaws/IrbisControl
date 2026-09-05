@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:data_table_2/data_table_2.dart';
 import 'package:rflutter_alert/rflutter_alert.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
@@ -35,6 +36,8 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
 
   // Selección múltiple para eliminación masiva
   final Set<String> _selectedIds = {};
+
+  int _rowsPerPage = 10;
 
   String? _message;
   bool _isSuccess = false;
@@ -1471,15 +1474,32 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
               }
               final sortedKeys = allKeys.toList()..sort();
 
+              final double calculatedMinWidth = (500.0 + sortedKeys.length * 130.0).clamp(1100.0, 4000.0);
+
               return Container(
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(AppConstants.radiusLg),
                   border: Border.all(color: AppColors.outlineVariant),
                 ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: DataTable(
+                clipBehavior: Clip.antiAlias,
+                child: SizedBox(
+                  height: (_rowsPerPage * 56.0 + 130).clamp(350.0, 760.0),
+                  child: PaginatedDataTable2(
+                    minWidth: calculatedMinWidth,
+                    columnSpacing: 16,
+                    horizontalMargin: 16,
+                    wrapInCard: false,
+                    showFirstLastButtons: true,
+                    rowsPerPage: _rowsPerPage,
+                    availableRowsPerPage: const [5, 10, 20, 50],
+                    onRowsPerPageChanged: (val) {
+                      if (val != null) {
+                        setState(() {
+                          _rowsPerPage = val;
+                        });
+                      }
+                    },
                     headingRowColor: WidgetStateProperty.all(AppColors.surfaceContainerLow),
                     showCheckboxColumn: true,
                     onSelectAll: (selected) {
@@ -1492,65 +1512,52 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                       });
                     },
                     columns: [
-                      const DataColumn(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold))),
-                      const DataColumn(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold))),
-                      const DataColumn(label: Text('Fecha', style: TextStyle(fontWeight: FontWeight.bold))),
-                      const DataColumn(label: Text('Hora', style: TextStyle(fontWeight: FontWeight.bold))),
+                      const DataColumn2(
+                        label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold)),
+                        fixedWidth: 90,
+                      ),
+                      const DataColumn2(
+                        label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold)),
+                        size: ColumnSize.L,
+                      ),
+                      const DataColumn2(
+                        label: Text('Fecha', style: TextStyle(fontWeight: FontWeight.bold)),
+                        size: ColumnSize.M,
+                      ),
+                      const DataColumn2(
+                        label: Text('Hora', style: TextStyle(fontWeight: FontWeight.bold)),
+                        size: ColumnSize.S,
+                      ),
                       ...sortedKeys.map((key) {
                         final label = key
                             .split('_')
                             .map((word) => word.isNotEmpty ? '${word[0].toUpperCase()}${word.substring(1)}' : '')
                             .join(' ');
-                        return DataColumn(
+                        return DataColumn2(
                           label: Text(
                             label,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
+                          size: ColumnSize.M,
                         );
                       }),
-
                     ],
-                    rows: filtered.map((reg) {
-                      final displayFecha = reg.extraFields['fecha']?.toString() ?? 'N/A';
-                      final displayHora = reg.extraFields['hora']?.toString() ?? 'N/A';
-                      final displayId = reg.id.toUpperCase();
-
-                      return DataRow(
-                        selected: _selectedIds.contains(reg.id),
-                        onSelectChanged: (selected) {
-                          setState(() {
-                            if (selected == true) {
-                              _selectedIds.add(reg.id);
-                            } else {
-                              _selectedIds.remove(reg.id);
-                            }
-                          });
-                        },
-                        cells: [
-                          DataCell(Row(
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 18),
-                                onPressed: () {
-                                  _showRegistryFormModal(editingRegistry: reg);
-                                },
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 18),
-                                onPressed: () => _confirmDeleteRegistry(reg),
-                              ),
-                            ],
-                          )),
-                          DataCell(Text(displayId, style: const TextStyle(fontWeight: FontWeight.bold))),
-                          DataCell(Text(displayFecha)),
-                          DataCell(Text(displayHora)),
-                          ...sortedKeys.map((key) {
-                            final val = reg.extraFields[key]?.toString() ?? '-';
-                            return DataCell(Text(val));
-                          }),
-                        ],
-                      );
-                    }).toList(),
+                    source: _RegistryDataTableSource(
+                      registries: filtered,
+                      sortedKeys: sortedKeys,
+                      selectedIds: _selectedIds,
+                      onSelectRow: (id, isSelected) {
+                        setState(() {
+                          if (isSelected) {
+                            _selectedIds.add(id);
+                          } else {
+                            _selectedIds.remove(id);
+                          }
+                        });
+                      },
+                      onEdit: (reg) => _showRegistryFormModal(editingRegistry: reg),
+                      onDelete: (reg) => _confirmDeleteRegistry(reg),
+                    ),
                   ),
                 ),
               );
@@ -1561,4 +1568,73 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
       ),
     );
   }
+}
+
+class _RegistryDataTableSource extends DataTableSource {
+  final List<RegistryModel> registries;
+  final List<String> sortedKeys;
+  final Set<String> selectedIds;
+  final void Function(String id, bool isSelected) onSelectRow;
+  final void Function(RegistryModel) onEdit;
+  final void Function(RegistryModel) onDelete;
+
+  _RegistryDataTableSource({
+    required this.registries,
+    required this.sortedKeys,
+    required this.selectedIds,
+    required this.onSelectRow,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  DataRow? getRow(int index) {
+    if (index >= registries.length) return null;
+    final reg = registries[index];
+    final displayFecha = reg.extraFields['fecha']?.toString() ?? 'N/A';
+    final displayHora = reg.extraFields['hora']?.toString() ?? 'N/A';
+    final displayId = reg.id.toUpperCase();
+
+    return DataRow2.byIndex(
+      index: index,
+      selected: selectedIds.contains(reg.id),
+      onSelectChanged: (selected) {
+        if (selected != null) {
+          onSelectRow(reg.id, selected);
+        }
+      },
+      cells: [
+        DataCell(
+          Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                onPressed: () => onEdit(reg),
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 18),
+                onPressed: () => onDelete(reg),
+              ),
+            ],
+          ),
+        ),
+        DataCell(Text(displayId, style: const TextStyle(fontWeight: FontWeight.bold))),
+        DataCell(Text(displayFecha)),
+        DataCell(Text(displayHora)),
+        ...sortedKeys.map((key) {
+          final val = reg.extraFields[key]?.toString() ?? '-';
+          return DataCell(Text(val));
+        }),
+      ],
+    );
+  }
+
+  @override
+  bool get isRowCountApproximate => false;
+
+  @override
+  int get rowCount => registries.length;
+
+  @override
+  int get selectedRowCount => registries.where((r) => selectedIds.contains(r.id)).length;
 }

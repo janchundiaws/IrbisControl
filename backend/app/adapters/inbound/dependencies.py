@@ -5,11 +5,13 @@ from app.adapters.outbound.mongodb.registry_mongo_repository import RegistryMong
 from app.adapters.outbound.mongodb.config_mongo_repository import ConfigMongoRepository
 from app.adapters.outbound.mongodb.type_mongo_repository import TypeMongoRepository
 from app.adapters.outbound.mongodb.plc_mongo_repository import PLCMongoRepository
+from app.adapters.outbound.mongodb.dashboard_mongo_repository import DashboardMongoRepository
 from app.ports.inbound.auth_usecase import AuthUseCase
 from app.ports.inbound.registry_usecase import RegistryUseCase
 from app.ports.inbound.config_usecase import ConfigUseCase
 from app.ports.inbound.type_usecase import TypeUseCase
 from app.ports.inbound.plc_usecase import PLCUseCase
+from app.ports.inbound.dashboard_usecase import DashboardUseCase
 from app.core.security import decode_access_token
 from app.domain.models import Usuario
 
@@ -22,6 +24,7 @@ registry_repository = RegistryMongoRepository()
 config_repository = ConfigMongoRepository()
 type_repository = TypeMongoRepository()
 plc_repository = PLCMongoRepository()
+dashboard_repository = DashboardMongoRepository()
 
 def get_auth_usecase() -> AuthUseCase:
     return AuthUseCase(user_repository)
@@ -37,6 +40,9 @@ def get_type_usecase() -> TypeUseCase:
 
 def get_plc_usecase() -> PLCUseCase:
     return PLCUseCase(plc_repository, type_repository)
+
+def get_dashboard_usecase() -> DashboardUseCase:
+    return DashboardUseCase(dashboard_repository)
 
 async def get_current_user(
     token: str = Depends(oauth2_scheme),

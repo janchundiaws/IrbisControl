@@ -137,13 +137,15 @@ El servicio se registrará automáticamente en Traefik bajo el subdominio **`api
 | `PUT` | `/registros/{usuario_id}` | Actualizar registro de usuario | Requiere JWT |
 | `GET` | `/configuracion/{usuario_id}` | Obtener configuración de reportes | Requiere JWT |
 | `PUT` | `/configuracion/{usuario_id}` | Actualizar configuración de reportes | Requiere JWT |
+| `POST` / `GET` | `/api/graphql` | Consultas de reportes y dashboards (incluye GraphiQL) | Opcional / Token Bearer |
 
 ---
 
 ## 📖 Documentación Interactiva
 
-FastAPI genera automáticamente documentación interactiva accesible desde el navegador:
+FastAPI y Strawberry generan automáticamente interfaces interactivas accesibles desde el navegador:
 
-- **Swagger UI:** `https://api.irbiscontrol.app/docs` (o `http://localhost:8000/docs` en local).
-- **ReDoc:** `https://api.irbiscontrol.app/redoc` (o `http://localhost:8000/redoc` en local).
+- **Swagger UI (REST):** `https://api.irbiscontrol.app/docs` (o `http://localhost:8000/docs` en local).
+- **ReDoc (REST):** `https://api.irbiscontrol.app/redoc` (o `http://localhost:8000/redoc` en local).
+- **GraphiQL IDE (GraphQL):** `https://api.irbiscontrol.app/api/graphql` (o `http://localhost:8000/api/graphql` en local).
 - **Esquema OpenAPI JSON:** `https://api.irbiscontrol.app/openapi.json`.

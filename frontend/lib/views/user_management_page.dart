@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/controllers/auth_controller.dart';
+import 'package:data_table_2/data_table_2.dart';
 import 'package:frontend/models/user_model.dart';
 import 'package:frontend/views/user_registration_screen.dart';
 
@@ -19,6 +20,7 @@ class UserManagementPage extends StatefulWidget {
 
 class _UserManagementPageState extends State<UserManagementPage> {
   final _authController = AuthController();
+  int _rowsPerPage = AppConstants.defaultPageSize;
 
   @override
   void initState() {
@@ -592,59 +594,39 @@ class _UserManagementPageState extends State<UserManagementPage> {
                   borderRadius: BorderRadius.circular(AppConstants.radiusLg),
                   border: Border.all(color: AppColors.outlineVariant),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: DataTable(
-                        headingRowColor: WidgetStateProperty.all(AppColors.surfaceContainerLow),
-                        columns: const [
-                          DataColumn(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold))),                          
-                          DataColumn(label: Text('Usuario', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('Cédula', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('Contraseña Cifrada', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('Correo', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('Dirección', style: TextStyle(fontWeight: FontWeight.bold))),                          
-                          DataColumn(label: Text('Rol', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('Estado', style: TextStyle(fontWeight: FontWeight.bold))),
-                        ],
-                        rows: _authController.users.map((user) {
-                          return DataRow(cells: [
-                            DataCell(
-                              IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 18),
-                                onPressed: () => _showEditUserDialog(user),
-                              ),
-                            ),
-                            DataCell(
-                              Text(user.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            ),
-                            DataCell(Text(user.cedula)),
-                            DataCell(_PasswordCell(password: user.passwordHash)),
-                            DataCell(Text(user.correo ?? 'N/A')),
-                            DataCell(Text(user.direccion ?? 'N/A')),
-                            DataCell(Text(user.rol.toUpperCase())),
-                            DataCell(Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: user.activo ? const Color(0xFFDCFCE7) : AppColors.errorContainer,
-                                borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                              ),
-                              child: Text(
-                                user.activo ? 'Activo' : 'Inactivo',
-                                style: TextStyle(
-                                  color: user.activo ? const Color(0xFF166534) : AppColors.onErrorContainer,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            )),
-                          ]);
-                        }).toList(),
-                      ),
+                clipBehavior: Clip.antiAlias,
+                child: SizedBox(
+                  height: (_rowsPerPage * 56.0 + 130).clamp(350.0, 760.0),
+                  child: PaginatedDataTable2(
+                    minWidth: 1100,
+                    columnSpacing: 16,
+                    horizontalMargin: 16,
+                    wrapInCard: false,
+                    showFirstLastButtons: true,
+                    rowsPerPage: _rowsPerPage,
+                    availableRowsPerPage: const [5, 10, 20, 50],
+                    onRowsPerPageChanged: (val) {
+                      if (val != null) {
+                        setState(() {
+                          _rowsPerPage = val;
+                        });
+                      }
+                    },
+                    headingRowColor: WidgetStateProperty.all(AppColors.surfaceContainerLow),
+                    columns: const [
+                      DataColumn2(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold)), fixedWidth: 80),
+                      DataColumn2(label: Text('Usuario', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
+                      DataColumn2(label: Text('Cédula', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
+                      DataColumn2(label: Text('Correo', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
+                      DataColumn2(label: Text('Dirección', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
+                      DataColumn2(label: Text('Rol', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.S),
+                      DataColumn2(label: Text('Estado', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.S),
+                    ],
+                    source: _UserDataTableSource(
+                      users: _authController.users,
+                      onEditUser: _showEditUserDialog,
                     ),
-                  ],
+                  ),
                 ),
               );
             },
@@ -700,4 +682,62 @@ class _PasswordCellState extends State<_PasswordCell> {
       ],
     );
   }
+}
+
+class _UserDataTableSource extends DataTableSource {
+  final List<UserModel> users;
+  final void Function(UserModel) onEditUser;
+
+  _UserDataTableSource({
+    required this.users,
+    required this.onEditUser,
+  });
+
+  @override
+  DataRow? getRow(int index) {
+    if (index >= users.length) return null;
+    final user = users[index];
+    return DataRow2.byIndex(
+      index: index,
+      cells: [
+        DataCell(
+          IconButton(
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            onPressed: () => onEditUser(user),
+          ),
+        ),
+        DataCell(
+          Text(user.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+        DataCell(Text(user.cedula)),
+        DataCell(Text(user.correo ?? 'N/A')),
+        DataCell(Text(user.direccion ?? 'N/A')),
+        DataCell(Text(user.rol.toUpperCase())),
+        DataCell(Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: user.activo ? const Color(0xFFDCFCE7) : AppColors.errorContainer,
+            borderRadius: BorderRadius.circular(AppConstants.radiusFull),
+          ),
+          child: Text(
+            user.activo ? 'Activo' : 'Inactivo',
+            style: TextStyle(
+              color: user.activo ? const Color(0xFF166534) : AppColors.onErrorContainer,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        )),
+      ],
+    );
+  }
+
+  @override
+  bool get isRowCountApproximate => false;
+
+  @override
+  int get rowCount => users.length;
+
+  @override
+  int get selectedRowCount => 0;
 }

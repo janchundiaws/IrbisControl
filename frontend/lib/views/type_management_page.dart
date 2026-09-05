@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:data_table_2/data_table_2.dart';
 import 'package:rflutter_alert/rflutter_alert.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
@@ -31,6 +33,10 @@ class _TypeManagementPageState extends State<TypeManagementPage>
   final _plcSearchController = TextEditingController();
   String _plcSearchQuery = '';
   String? _plcSelectedTipoIdFilter; // null = todos los tipos
+
+  // Paginación
+  int _rowsPerPageTipos = AppConstants.defaultPageSize;
+  int _rowsPerPagePlcs = AppConstants.defaultPageSize;
 
   // Usuario seleccionado para Administradores
   String? _selectedUserIdForAdmin;
@@ -1025,7 +1031,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                             items: usersList.map((u) {
                               return DropdownMenuItem<String>(
                                 value: u.id,
-                                child: Text('${u.fullName} (${u.cedula}) - ${u.rol.toUpperCase()}'),
+                                child: Text('${u.fullName} (${u.cedula})'),
                               );
                             }).toList(),
                             onChanged: (val) {
@@ -1227,103 +1233,46 @@ class _TypeManagementPageState extends State<TypeManagementPage>
               borderRadius: BorderRadius.circular(AppConstants.radiusLg),
               border: Border.all(color: AppColors.outlineVariant),
             ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
+            child: SizedBox(
+              height: (_rowsPerPageTipos * 56.0 + 130).clamp(350.0, 760.0),
+              child: PaginatedDataTable2(
+                minWidth: 1100,
+                columnSpacing: 16,
+                horizontalMargin: 16,
+                wrapInCard: false,
+                showFirstLastButtons: true,
+                rowsPerPage: _rowsPerPageTipos,
+                availableRowsPerPage: const [5, 10, 20, 50],
+                onRowsPerPageChanged: (val) {
+                  if (val != null) {
+                    setState(() {
+                      _rowsPerPageTipos = val;
+                    });
+                  }
+                },
                 headingRowColor: WidgetStateProperty.all(AppColors.surfaceContainerLow),
                 columns: const [
-                  DataColumn(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Categoría', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Nombre', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('PLCs Asociados', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Observación', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Fecha Creación', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold))),
+                  DataColumn2(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold)), fixedWidth: 90),
+                  DataColumn2(label: Text('Categoría', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
+                  DataColumn2(label: Text('Nombre', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
+                  DataColumn2(label: Text('PLCs Asociados', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
+                  DataColumn2(label: Text('Observación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
+                  DataColumn2(label: Text('Fecha Creación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
+                  DataColumn2(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.S),
                 ],
-                rows: tipos.map((t) {
-                  final plcsCount = _countPlcsForTipo(t.id);
-                  return DataRow(
-                    cells: [
-                      DataCell(
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 18),
-                              tooltip: 'Editar Tipo',
-                              onPressed: () => _showTipoFormModal(editingTipo: t),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 18),
-                              tooltip: 'Eliminar Tipo',
-                              onPressed: () => _confirmDeleteTipo(t),
-                            ),
-                          ],
-                        ),
-                      ),
-                      DataCell(_buildCategoryBadge(t.tipo, t.displayTipo, t.icon)),
-                      DataCell(
-                        Text(
-                          t.nombre,
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                        ),
-                      ),
-                      DataCell(
-                        InkWell(
-                          onTap: () {
-                            // Cambiar a la pestaña de PLCs y filtrar por este tipo
-                            setState(() {
-                              _plcSelectedTipoIdFilter = t.id;
-                              _tabController.animateTo(1);
-                            });
-                          },
-                          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: plcsCount > 0
-                                  ? AppColors.secondaryContainer
-                                  : AppColors.surfaceContainerHigh,
-                              borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.memory,
-                                  size: 14,
-                                  color: plcsCount > 0 ? AppColors.primary : AppColors.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  '$plcsCount PLC${plcsCount == 1 ? '' : 's'}',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: plcsCount > 0 ? AppColors.primary : AppColors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          t.observacion?.isNotEmpty == true ? t.observacion! : '-',
-                          style: const TextStyle(color: AppColors.onSurfaceVariant),
-                        ),
-                      ),
-                      DataCell(Text(t.formattedDate)),
-                      DataCell(
-                        Text(
-                          t.id.length > 8 ? '${t.id.substring(0, 8)}...' : t.id,
-                          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  );
-                }).toList(),
+                source: _TiposDataTableSource(
+                  tipos: tipos,
+                  countPlcsForTipo: _countPlcsForTipo,
+                  buildCategoryBadge: _buildCategoryBadge,
+                  onEditTipo: (t) => _showTipoFormModal(editingTipo: t),
+                  onDeleteTipo: _confirmDeleteTipo,
+                  onSelectTipoFilter: (tipoId) {
+                    setState(() {
+                      _plcSelectedTipoIdFilter = tipoId;
+                      _tabController.animateTo(1);
+                    });
+                  },
+                ),
               ),
             ),
           ),
@@ -1433,77 +1382,40 @@ class _TypeManagementPageState extends State<TypeManagementPage>
               borderRadius: BorderRadius.circular(AppConstants.radiusLg),
               border: Border.all(color: AppColors.outlineVariant),
             ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
+            child: SizedBox(
+              height: (_rowsPerPagePlcs * 56.0 + 130).clamp(350.0, 760.0),
+              child: PaginatedDataTable2(
+                minWidth: 1100,
+                columnSpacing: 16,
+                horizontalMargin: 16,
+                wrapInCard: false,
+                showFirstLastButtons: true,
+                rowsPerPage: _rowsPerPagePlcs,
+                availableRowsPerPage: const [5, 10, 20, 50],
+                onRowsPerPageChanged: (val) {
+                  if (val != null) {
+                    setState(() {
+                      _rowsPerPagePlcs = val;
+                    });
+                  }
+                },
                 headingRowColor: WidgetStateProperty.all(AppColors.surfaceContainerLow),
                 columns: const [
-                  DataColumn(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Nombre PLC', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Tipo Asociado', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Ubicación', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Observación', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Fecha Creación', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold))),
+                  DataColumn2(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold)), fixedWidth: 90),
+                  DataColumn2(label: Text('Nombre PLC', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
+                  DataColumn2(label: Text('Tipo Asociado', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
+                  DataColumn2(label: Text('Ubicación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
+                  DataColumn2(label: Text('Observación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
+                  DataColumn2(label: Text('Fecha Creación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
+                  DataColumn2(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.S),
                 ],
-                rows: plcs.map((p) {
-                  final linkedTipo = _getTipoForPlc(p.tipoId);
-                  return DataRow(
-                    cells: [
-                      DataCell(
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 18),
-                              tooltip: 'Editar PLC',
-                              onPressed: () => _showPlcFormModal(editingPlc: p),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 18),
-                              tooltip: 'Eliminar PLC',
-                              onPressed: () => _confirmDeletePlc(p),
-                            ),
-                          ],
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          p.nombre,
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                        ),
-                      ),
-                      DataCell(
-                        linkedTipo != null
-                            ? _buildCategoryBadge(linkedTipo.tipo, linkedTipo.nombre, linkedTipo.icon)
-                            : const Text('Sin tipo', style: TextStyle(color: AppColors.onSurfaceVariant)),
-                      ),
-                      DataCell(
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.location_on_outlined, size: 14, color: AppColors.primary),
-                            const SizedBox(width: 4),
-                            Text(p.ubicacion),
-                          ],
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          p.observacion?.isNotEmpty == true ? p.observacion! : '-',
-                          style: const TextStyle(color: AppColors.onSurfaceVariant),
-                        ),
-                      ),
-                      DataCell(Text(p.formattedDate)),
-                      DataCell(
-                        Text(
-                          p.id.length > 8 ? '${p.id.substring(0, 8)}...' : p.id,
-                          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  );
-                }).toList(),
+                source: _PlcsDataTableSource(
+                  plcs: plcs,
+                  getTipoForPlc: _getTipoForPlc,
+                  buildCategoryBadge: _buildCategoryBadge,
+                  onEditPlc: (p) => _showPlcFormModal(editingPlc: p),
+                  onDeletePlc: _confirmDeletePlc,
+                ),
               ),
             ),
           ),
@@ -1700,4 +1612,230 @@ class _TypeManagementPageState extends State<TypeManagementPage>
       ),
     );
   }
+}
+
+class _TiposDataTableSource extends DataTableSource {
+  final List<TipoModel> tipos;
+  final int Function(String) countPlcsForTipo;
+  final Widget Function(String, String, IconData) buildCategoryBadge;
+  final void Function(TipoModel) onEditTipo;
+  final void Function(TipoModel) onDeleteTipo;
+  final void Function(String) onSelectTipoFilter;
+
+  _TiposDataTableSource({
+    required this.tipos,
+    required this.countPlcsForTipo,
+    required this.buildCategoryBadge,
+    required this.onEditTipo,
+    required this.onDeleteTipo,
+    required this.onSelectTipoFilter,
+  });
+
+  @override
+  DataRow? getRow(int index) {
+    if (index >= tipos.length) return null;
+    final t = tipos[index];
+    final plcsCount = countPlcsForTipo(t.id);
+
+    return DataRow2.byIndex(
+      index: index,
+      cells: [
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                tooltip: 'Editar Tipo',
+                onPressed: () => onEditTipo(t),
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 18),
+                tooltip: 'Eliminar Tipo',
+                onPressed: () => onDeleteTipo(t),
+              ),
+            ],
+          ),
+        ),
+        DataCell(buildCategoryBadge(t.tipo, t.displayTipo, t.icon)),
+        DataCell(
+          Text(
+            t.nombre,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          ),
+        ),
+        DataCell(
+          InkWell(
+            onTap: () => onSelectTipoFilter(t.id),
+            borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: plcsCount > 0
+                    ? AppColors.secondaryContainer
+                    : AppColors.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.memory,
+                    size: 14,
+                    color: plcsCount > 0 ? AppColors.primary : AppColors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$plcsCount PLC${plcsCount == 1 ? '' : 's'}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: plcsCount > 0 ? AppColors.primary : AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        DataCell(
+          Text(
+            t.observacion?.isNotEmpty == true ? t.observacion! : '-',
+            style: const TextStyle(color: AppColors.onSurfaceVariant),
+          ),
+        ),
+        DataCell(Text(t.formattedDate)),
+        DataCell(
+          Text(
+            t.id,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  bool get isRowCountApproximate => false;
+
+  @override
+  int get rowCount => tipos.length;
+
+  @override
+  int get selectedRowCount => 0;
+}
+
+class _PlcsDataTableSource extends DataTableSource {
+  final List<PLCModel> plcs;
+  final TipoModel? Function(String) getTipoForPlc;
+  final Widget Function(String, String, IconData) buildCategoryBadge;
+  final void Function(PLCModel) onEditPlc;
+  final void Function(PLCModel) onDeletePlc;
+
+  _PlcsDataTableSource({
+    required this.plcs,
+    required this.getTipoForPlc,
+    required this.buildCategoryBadge,
+    required this.onEditPlc,
+    required this.onDeletePlc,
+  });
+
+  @override
+  DataRow? getRow(int index) {
+    if (index >= plcs.length) return null;
+    final p = plcs[index];
+    final linkedTipo = getTipoForPlc(p.tipoId);
+
+    return DataRow2.byIndex(
+      index: index,
+      cells: [
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                tooltip: 'Editar PLC',
+                onPressed: () => onEditPlc(p),
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 18),
+                tooltip: 'Eliminar PLC',
+                onPressed: () => onDeletePlc(p),
+              ),
+            ],
+          ),
+        ),
+        DataCell(
+          Text(
+            p.nombre,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          ),
+        ),
+        DataCell(
+          linkedTipo != null
+              ? buildCategoryBadge(linkedTipo.tipo, linkedTipo.nombre, linkedTipo.icon)
+              : const Text('Sin tipo', style: TextStyle(color: AppColors.onSurfaceVariant)),
+        ),
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.location_on_outlined, size: 14, color: AppColors.primary),
+              const SizedBox(width: 4),
+              Text(p.ubicacion.length > 15 ? '${p.ubicacion.substring(0, 15)}...' : p.ubicacion),
+            ],
+          ),
+        ),
+        DataCell(
+          Text(
+            p.observacion?.isNotEmpty == true ? p.observacion! : '-',
+            style: const TextStyle(color: AppColors.onSurfaceVariant),
+          ),
+        ),
+        DataCell(Text(p.formattedDate)),
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Builder(
+                builder: (cellContext) => IconButton(
+                  icon: const Icon(Icons.copy_outlined, size: 14),
+                  tooltip: 'Copiar ID',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  splashRadius: 16,
+                  color: AppColors.onSurfaceVariant,
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: p.id));
+                    ScaffoldMessenger.maybeOf(cellContext)?.showSnackBar(
+                      SnackBar(
+                        content: Text('ID copiado: ${p.id}'),
+                        duration: const Duration(seconds: 2),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                p.id.length > 8 ? '${p.id.substring(0, 8)}...' :p.id,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  bool get isRowCountApproximate => false;
+
+  @override
+  int get rowCount => plcs.length;
+
+  @override
+  int get selectedRowCount => 0;
 }

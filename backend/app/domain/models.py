@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict
 
@@ -59,3 +59,57 @@ REQUIRED_FIELDS_BY_TYPE = {
     "industria": {"fecha","hora","plc_id"},
     "camaronera": {"fecha","hora","plc_id"}
 }
+
+class KpisVentas(BaseModel):
+    ventas: float = 0.0
+    clientes: int = 0
+    ticket_promedio: float = 0.0
+
+class VentaPorMes(BaseModel):
+    mes: str
+    total: float = 0.0
+
+class VentaPorCategoria(BaseModel):
+    categoria: str
+    total: float = 0.0
+
+class DashboardVentas(BaseModel):
+    kpis: KpisVentas
+    ventas_por_mes: List[VentaPorMes] = Field(default_factory=list)
+    ventas_por_categoria: List[VentaPorCategoria] = Field(default_factory=list)
+
+class DashboardOperativo(BaseModel):
+    horas_operacion: float = 0.0
+    eficiencia_general: float = 0.0
+    consumo_energetico_kwh: float = 0.0
+    alertas_totales: int = 0
+    dispositivos_activos: int = 0
+
+class KpisOperativos(BaseModel):
+    horas_operacion: float = 0.0
+    eficiencia_general: float = 0.0
+    consumo_kwh: float = 0.0
+    total_registros: int = 0
+    plcs_activos: int = 0
+
+class RegistroPorMes(BaseModel):
+    mes: str
+    total: int = 0
+
+class DistribucionPorTipo(BaseModel):
+    tipo: str
+    total_plcs: int = 0
+    porcentaje: float = 0.0
+
+class ResumenPLC(BaseModel):
+    id: str
+    nombre: str
+    ubicacion: str
+    tipo: str
+    total_registros: int = 0
+
+class DashboardControl(BaseModel):
+    kpis: KpisOperativos
+    registros_por_mes: List[RegistroPorMes] = Field(default_factory=list)
+    distribucion_por_tipo: List[DistribucionPorTipo] = Field(default_factory=list)
+    plcs: List[ResumenPLC] = Field(default_factory=list)

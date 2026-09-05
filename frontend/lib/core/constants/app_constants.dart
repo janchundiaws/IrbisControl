@@ -22,4 +22,8 @@ class AppConstants {
 
   // Nombres de la aplicacion
   static const String appName = 'Irbis Control';
+
+  //cantidad por defecto de paginacion
+  static const int defaultPageSize = 10;
+  
 }

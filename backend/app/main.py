@@ -11,6 +11,7 @@ from app.adapters.inbound.registry_router import router as registry_router
 from app.adapters.inbound.type_router import router as type_router
 from app.adapters.inbound.plc_router import router as plc_router
 from app.adapters.inbound.config_router import router as config_router
+from app.adapters.inbound.graphql.router import router as graphql_router
 from app.adapters.inbound.dtos import ApiResponse
 from app.domain.exceptions import DomainException
 
@@ -119,6 +120,7 @@ app.include_router(registry_router)
 app.include_router(type_router)
 app.include_router(plc_router)
 app.include_router(config_router)
+app.include_router(graphql_router, prefix="/api/graphql", tags=["GraphQL"])
 
 @app.get("/", tags=["General"], response_model=ApiResponse)
 async def root():
@@ -130,7 +132,8 @@ async def root():
             "app": "IrbisControl API",
             "version": "1.0.0",
             "status": "online",
-            "swagger_docs": "/docs"
+            "swagger_docs": "/docs",
+            "graphql_endpoint": "/api/graphql"
         }
     )
 

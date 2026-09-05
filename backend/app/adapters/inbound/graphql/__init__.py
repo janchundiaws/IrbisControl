@@ -1,0 +1,1 @@
+# Adaptador Inbound de GraphQL
