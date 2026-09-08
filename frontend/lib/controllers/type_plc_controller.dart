@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:frontend/core/constants/app_constants.dart';
+import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/models/api_response.dart';
 import 'package:frontend/models/tipo_model.dart';
 import 'package:frontend/models/plc_model.dart';
@@ -12,6 +12,7 @@ class TypePLCController extends ChangeNotifier {
   factory TypePLCController() => _instance;
   TypePLCController._internal();
 
+  final ApiClient _client = ApiClient();
   bool _isLoading = false;
   List<TipoModel> _tipos = [];
   List<PLCModel> _plcs = [];
@@ -39,7 +40,7 @@ class TypePLCController extends ChangeNotifier {
     try {
       // 1. Obtener tipos del usuario
       final typeUri = Uri.parse('${AppConstants.baseUrl}/tipos?usuario_id=$usuarioId');
-      final typeRes = await http.get(typeUri, headers: _headers);
+      final typeRes = await _client.get(typeUri, headers: _headers);
       final typeJson = jsonDecode(utf8.decode(typeRes.bodyBytes));
       
       if (typeJson['success'] == true && typeJson['data'] is List) {
@@ -52,7 +53,7 @@ class TypePLCController extends ChangeNotifier {
 
       // 2. Obtener PLCs asociados a esos tipos
       final plcUri = Uri.parse('${AppConstants.baseUrl}/plcs');
-      final plcRes = await http.get(plcUri, headers: _headers);
+      final plcRes = await _client.get(plcUri, headers: _headers);
       final plcJson = jsonDecode(utf8.decode(plcRes.bodyBytes));
 
       if (plcJson['success'] == true && plcJson['data'] is List) {
@@ -79,7 +80,7 @@ class TypePLCController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await http.post(
+      final res = await _client.post(
         Uri.parse('${AppConstants.baseUrl}/tipos'),
         headers: _headers,
         body: jsonEncode(data),
@@ -107,7 +108,7 @@ class TypePLCController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await http.put(
+      final res = await _client.put(
         Uri.parse('${AppConstants.baseUrl}/tipos/$tipoId'),
         headers: _headers,
         body: jsonEncode(data),
@@ -135,7 +136,7 @@ class TypePLCController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await http.delete(
+      final res = await _client.delete(
         Uri.parse('${AppConstants.baseUrl}/tipos/$tipoId'),
         headers: _headers,
       );
@@ -166,7 +167,7 @@ class TypePLCController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await http.post(
+      final res = await _client.post(
         Uri.parse('${AppConstants.baseUrl}/plcs'),
         headers: _headers,
         body: jsonEncode(data),
@@ -194,7 +195,7 @@ class TypePLCController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await http.put(
+      final res = await _client.put(
         Uri.parse('${AppConstants.baseUrl}/plcs/$plcId'),
         headers: _headers,
         body: jsonEncode(data),
@@ -222,7 +223,7 @@ class TypePLCController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await http.delete(
+      final res = await _client.delete(
         Uri.parse('${AppConstants.baseUrl}/plcs/$plcId'),
         headers: _headers,
       );

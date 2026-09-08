@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:frontend/core/constants/app_constants.dart';
+import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/models/api_response.dart';
 import 'package:frontend/models/registry_model.dart';
 import 'package:frontend/controllers/auth_controller.dart';
@@ -11,6 +11,7 @@ class RegistryController extends ChangeNotifier {
   factory RegistryController() => _instance;
   RegistryController._internal();
 
+  final ApiClient _client = ApiClient();
   bool _isLoading = false;
   RegistryModel? _currentRegistry;
   List<RegistryModel> _registries = [];
@@ -26,7 +27,7 @@ class RegistryController extends ChangeNotifier {
     
     final token = AuthController().token;
     try {
-      final response = await http.post(
+      final response = await _client.post(
         Uri.parse('${AppConstants.baseUrl}/registros'),
         headers: {
           'Content-Type': 'application/json',
@@ -59,7 +60,7 @@ class RegistryController extends ChangeNotifier {
     
     final token = AuthController().token;
     try {
-      final response = await http.post(
+      final response = await _client.post(
         Uri.parse('${AppConstants.baseUrl}/registros'),
         headers: {
           'Content-Type': 'application/json',
@@ -89,7 +90,7 @@ class RegistryController extends ChangeNotifier {
     
     final token = AuthController().token;
     try {
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse('${AppConstants.baseUrl}/registros/$usuarioId'),
         headers: {
           'Content-Type': 'application/json',
@@ -131,7 +132,7 @@ class RegistryController extends ChangeNotifier {
     
     final token = AuthController().token;
     try {
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse('${AppConstants.baseUrl}/registros/admin/$usuarioId'),
         headers: {
           'Content-Type': 'application/json',
@@ -173,7 +174,7 @@ class RegistryController extends ChangeNotifier {
     
     final token = AuthController().token;
     try {
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse('${AppConstants.baseUrl}/registros'),
         headers: {
           'Content-Type': 'application/json',
@@ -208,7 +209,7 @@ class RegistryController extends ChangeNotifier {
     
     final token = AuthController().token;
     try {
-      final response = await http.put(
+      final response = await _client.put(
         Uri.parse('${AppConstants.baseUrl}/registros/$usuarioId'),
         headers: {
           'Content-Type': 'application/json',
@@ -241,7 +242,7 @@ class RegistryController extends ChangeNotifier {
     
     final token = AuthController().token;
     try {
-      final response = await http.post(
+      final response = await _client.post(
         Uri.parse('${AppConstants.baseUrl}/registros/eliminar'),
         headers: {
           'Content-Type': 'application/json',

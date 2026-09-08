@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:frontend/core/constants/app_constants.dart';
+import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/models/api_response.dart';
 import 'package:frontend/models/config_model.dart';
 import 'package:frontend/controllers/auth_controller.dart';
@@ -11,6 +11,7 @@ class ConfigController extends ChangeNotifier {
   factory ConfigController() => _instance;
   ConfigController._internal();
 
+  final ApiClient _client = ApiClient();
   bool _isLoading = false;
   ConfigModel? _currentConfig;
 
@@ -24,7 +25,7 @@ class ConfigController extends ChangeNotifier {
     
     final token = AuthController().token;
     try {
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse('${AppConstants.baseUrl}/configuracion/$usuarioId'),
         headers: {
           'Content-Type': 'application/json',
@@ -63,7 +64,7 @@ class ConfigController extends ChangeNotifier {
     
     final token = AuthController().token;
     try {
-      final response = await http.put(
+      final response = await _client.put(
         Uri.parse('${AppConstants.baseUrl}/configuracion/$usuarioId'),
         headers: {
           'Content-Type': 'application/json',
