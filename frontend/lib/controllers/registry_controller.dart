@@ -83,6 +83,58 @@ class RegistryController extends ChangeNotifier {
     }
   }
 
+  // Limpia los registros cargados en memoria
+  void clearRegistries() {
+    _registries = [];
+    _currentRegistry = null;
+    notifyListeners();
+  }
+
+  // Obtiene los registros filtrados por el ID del PLC
+  Future<ApiResponse> getRegistriesByPlc(String plcId) async {
+    _isLoading = true;
+    notifyListeners();
+    
+    final token = AuthController().token;
+    try {
+      final response = await _client.get(
+        Uri.parse('${AppConstants.baseUrl}/registros/plc/$plcId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
+      );
+      
+      final apiResponse = ApiResponse.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+      if (apiResponse.success && apiResponse.data != null) {
+        if (apiResponse.data is List) {
+          final list = apiResponse.data as List;
+          _registries = list.map((item) => RegistryModel.fromJson(item)).toList();
+          _currentRegistry = _registries.isNotEmpty ? _registries.last : null;
+        } else {
+          _currentRegistry = RegistryModel.fromJson(apiResponse.data);
+          _registries = [_currentRegistry!];
+        }
+      } else {
+        _currentRegistry = null;
+        _registries = [];
+      }
+      return apiResponse;
+    } catch (e) {
+      _currentRegistry = null;
+      _registries = [];
+      return ApiResponse(
+        success: false,
+        codigo: 500,
+        mensaje: 'Error de conexión: $e',
+      );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   // Obtiene los registro filtrados por el id del usuario 
   Future<ApiResponse> getRegistry(String usuarioId) async {
     _isLoading = true;

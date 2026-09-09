@@ -5,7 +5,10 @@ import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/controllers/registry_controller.dart';
 import 'package:frontend/controllers/auth_controller.dart';
+import 'package:frontend/controllers/type_plc_controller.dart';
 import 'package:frontend/models/registry_model.dart';
+import 'package:frontend/models/tipo_model.dart';
+import 'package:frontend/models/plc_model.dart';
 
 class RegistryManagementPage extends StatefulWidget {
   const RegistryManagementPage({super.key});
@@ -17,6 +20,7 @@ class RegistryManagementPage extends StatefulWidget {
 class _RegistryManagementPageState extends State<RegistryManagementPage> {
   final _registryController = RegistryController();
   final _authController = AuthController();
+  final _typePlcController = TypePLCController();
   
   // Controladores de formulario dinámico
   final Map<String, TextEditingController> _fieldControllers = {};
@@ -42,8 +46,10 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
   String? _message;
   bool _isSuccess = false;
 
-  // ID del usuario seleccionado (si se es Administrador)
+  // Filtros en cascada: Usuario -> Tipo -> PLC
   String? _selectedUserIdForAdmin;
+  String? _selectedTipoId;
+  String? _selectedPlcId;
 
   @override
   void initState() {
@@ -52,16 +58,31 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
     _fechaFilterController.addListener(_onFechaChanged);
     _horaFilterController.addListener(_onHoraChanged);
     
+    _initCascadeFilters();
+  }
+
+  Future<void> _initCascadeFilters() async {
     final user = _authController.currentUser;
-    if (user != null && user.rol == 'administrador') {
+    if (user == null) return;
+
+    if (user.rol == 'administrador') {
       _selectedUserIdForAdmin = user.id;
-      _authController.getAllUsers().then((_) {
-        if (mounted) {
-          setState(() {});
-        }
-      });
+      await _authController.getAllUsers();
+      if (_authController.users.isNotEmpty &&
+          !_authController.users.any((u) => u.id == _selectedUserIdForAdmin)) {
+        _selectedUserIdForAdmin = _authController.users.first.id;
+      }
+      final targetUserId = _selectedUserIdForAdmin ?? user.id;
+      await _typePlcController.loadDataForUser(targetUserId);
+    } else {
+      _selectedUserIdForAdmin = user.id;
+      await _typePlcController.loadDataForUser(user.id);
     }
-    _loadRegistry();
+
+    _registryController.clearRegistries();
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
@@ -98,20 +119,48 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
     });
   }
 
+  Future<void> _onUserChanged(String? newUserId) async {
+    if (newUserId == null || newUserId == _selectedUserIdForAdmin) return;
+    setState(() {
+      _selectedUserIdForAdmin = newUserId;
+      _selectedTipoId = null;
+      _selectedPlcId = null;
+    });
+    _registryController.clearRegistries();
+    await _typePlcController.loadDataForUser(newUserId);
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _onTipoChanged(String? newTipoId) {
+    if (newTipoId == _selectedTipoId) return;
+    setState(() {
+      _selectedTipoId = newTipoId;
+      _selectedPlcId = null;
+    });
+    _registryController.clearRegistries();
+  }
+
+  Future<void> _onPlcChanged(String? newPlcId) async {
+    if (newPlcId == null || newPlcId == _selectedPlcId) return;
+    setState(() {
+      _selectedPlcId = newPlcId;
+    });
+    await _loadRegistry();
+  }
+
   Future<void> _loadRegistry() async {
-    final user = _authController.currentUser;
-    if (user == null) return;
+    if (_selectedPlcId == null) {
+      _registryController.clearRegistries();
+      return;
+    }
     
     setState(() {
       _selectedIds.clear();
     });
     
-    if (user.rol == 'administrador') {
-      final targetUserId = _selectedUserIdForAdmin ?? user.id;
-      await _registryController.getRegistryAdmin(targetUserId);
-    } else {
-      await _registryController.getRegistry(user.id);
-    }
+    await _registryController.getRegistriesByPlc(_selectedPlcId!);
     
     if (mounted) {
       setState(() {});
@@ -337,13 +386,31 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
   }
 
   void _showImportCSVModal() {
+    if (_selectedPlcId == null) {
+      Alert(
+        context: context,
+        type: AlertType.warning,
+        title: "PLC Requerido",
+        desc: "Debe seleccionar un PLC en los filtros superiores antes de importar registros.",
+        buttons: [
+          DialogButton(
+            onPressed: () => Navigator.pop(context),
+            color: AppColors.primary,
+            child: const Text("Entendido", style: TextStyle(color: Colors.white, fontSize: 16)),
+          )
+        ],
+      ).show();
+      return;
+    }
+
     final csvController = TextEditingController();
     List<Map<String, dynamic>> parsedList = [];
     String? importMessage;
     bool isImportSuccess = false;
 
     final user = _authController.currentUser;
-    final userType = user?.tipo ?? 'barco';
+    final selectedTipo = _typePlcController.tipos.where((t) => t.id == _selectedTipoId).firstOrNull;
+    final userType = selectedTipo?.tipo ?? user?.tipo ?? 'barco';
     
     String getTemplate(String type) {
       if (type == 'barco') {
@@ -634,10 +701,14 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                             : user?.id;
 
                                         final payload = parsedList.map((item) {
+                                          final copy = Map<String, dynamic>.from(item);
                                           if (user?.rol == 'administrador' && targetUserId != null) {
-                                            return {...item, 'usuario_id': targetUserId};
+                                            copy['usuario_id'] = targetUserId;
                                           }
-                                          return item;
+                                          if (copy['plc_id'] == null && _selectedPlcId != null) {
+                                            copy['plc_id'] = _selectedPlcId;
+                                          }
+                                          return copy;
                                         }).toList();
 
                                         try {
@@ -696,6 +767,23 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
   }
 
   void _showRegistryFormModal({RegistryModel? editingRegistry}) {
+    if (editingRegistry == null && _selectedPlcId == null) {
+      Alert(
+        context: context,
+        type: AlertType.warning,
+        title: "PLC Requerido",
+        desc: "Debe seleccionar un PLC en los filtros superiores para asociar el nuevo registro.",
+        buttons: [
+          DialogButton(
+            onPressed: () => Navigator.pop(context),
+            color: AppColors.primary,
+            child: const Text("Entendido", style: TextStyle(color: Colors.white, fontSize: 16)),
+          )
+        ],
+      ).show();
+      return;
+    }
+
     if (editingRegistry != null) {
       _initFormControllersForEditing(editingRegistry);
     } else {
@@ -704,7 +792,8 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
         final targetUser = user.rol == 'administrador'
             ? _authController.users.firstWhere((u) => u.id == _selectedUserIdForAdmin, orElse: () => user)
             : user;
-        _initDefaultFormControllers(targetUser.tipo);
+        final selectedTipo = _typePlcController.tipos.where((t) => t.id == _selectedTipoId).firstOrNull;
+        _initDefaultFormControllers(selectedTipo?.tipo ?? targetUser.tipo);
       }
     }
 
@@ -984,6 +1073,8 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
 
                                         if (editingRegistry != null) {
                                           data['id'] = editingRegistry.id;
+                                        } else if (_selectedPlcId != null) {
+                                          data['plc_id'] = _selectedPlcId;
                                         }
 
                                         final targetUserId = user.rol == 'administrador'
@@ -1202,6 +1293,215 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
     ).show();
   }
 
+  Widget _buildFilterCard({
+    required String title,
+    required IconData icon,
+    required Widget child,
+    bool isEnabled = true,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: isEnabled ? AppColors.primary : AppColors.outline),
+            const SizedBox(width: 6),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: isEnabled ? AppColors.onSurface : AppColors.outline,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Container(
+          height: 48,
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: isEnabled ? AppColors.surfaceContainerLowest : AppColors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+            border: Border.all(
+              color: isEnabled ? AppColors.outlineVariant : AppColors.outlineVariant.withOpacity(0.5),
+            ),
+          ),
+          child: child,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUserSelector(dynamic user) {
+    final isAdmin = user.rol == 'administrador';
+    final usersList = _authController.users;
+
+    if (!isAdmin) {
+      return _buildFilterCard(
+        title: '1. Usuario',
+        icon: Icons.person_outline,
+        child: Row(
+          children: [
+            const Icon(Icons.person, size: 18, color: AppColors.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '${user.nombre} ${user.apellido} (${user.cedula})',
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (usersList.isEmpty && _authController.isLoading) {
+      return _buildFilterCard(
+        title: '1. Usuario',
+        icon: Icons.person_outline,
+        child: const Text('Cargando usuarios...', style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant)),
+      );
+    }
+
+    return _buildFilterCard(
+      title: '1. Usuario',
+      icon: Icons.person_outline,
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: usersList.any((u) => u.id == _selectedUserIdForAdmin) ? _selectedUserIdForAdmin : null,
+          isExpanded: true,
+          hint: const Text('Seleccione un usuario', style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant)),
+          items: usersList.map((u) {
+            return DropdownMenuItem<String>(
+              value: u.id,
+              child: Text(
+                '${u.fullName} (${u.cedula})',
+                style: const TextStyle(fontSize: 13),
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+          }).toList(),
+          onChanged: (val) {
+            if (val != null) {
+              _onUserChanged(val);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTipoSelector() {
+    final tipos = _typePlcController.tipos;
+    final isEnabled = _selectedUserIdForAdmin != null && !_typePlcController.isLoading;
+
+    return _buildFilterCard(
+      title: '2. Tipo',
+      icon: Icons.category_outlined,
+      isEnabled: isEnabled,
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: tipos.any((t) => t.id == _selectedTipoId) ? _selectedTipoId : null,
+          isExpanded: true,
+          disabledHint: Text(
+            _selectedUserIdForAdmin == null
+                ? 'Seleccione usuario'
+                : (_typePlcController.isLoading ? 'Cargando tipos...' : 'Sin tipos registrados'),
+            style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+          ),
+          hint: Text(
+            tipos.isEmpty ? 'Sin tipos registrados' : 'Seleccione Tipo',
+            style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+          ),
+          items: isEnabled
+              ? tipos.map((t) {
+                  return DropdownMenuItem<String>(
+                    value: t.id,
+                    child: Row(
+                      children: [
+                        Icon(t.icon, size: 16, color: AppColors.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${t.nombre} (${t.displayTipo})',
+                            style: const TextStyle(fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList()
+              : null,
+          onChanged: isEnabled
+              ? (val) {
+                  _onTipoChanged(val);
+                }
+              : null,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlcSelector() {
+    final availablePlcs = _selectedTipoId != null
+        ? _typePlcController.plcs.where((p) => p.tipoId == _selectedTipoId).toList()
+        : <PLCModel>[];
+    final isEnabled = _selectedTipoId != null && availablePlcs.isNotEmpty;
+
+    return _buildFilterCard(
+      title: '3. PLC',
+      icon: Icons.memory_outlined,
+      isEnabled: isEnabled,
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: availablePlcs.any((p) => p.id == _selectedPlcId) ? _selectedPlcId : null,
+          isExpanded: true,
+          disabledHint: Text(
+            _selectedTipoId == null
+                ? 'Seleccione tipo primero'
+                : 'Sin PLCs en este tipo',
+            style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+          ),
+          hint: Text(
+            availablePlcs.isEmpty ? 'Sin PLCs en este tipo' : 'Seleccione PLC',
+            style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+          ),
+          items: isEnabled
+              ? availablePlcs.map((p) {
+                  return DropdownMenuItem<String>(
+                    value: p.id,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.memory, size: 16, color: AppColors.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${p.nombre} (${p.ubicacion})',
+                            style: const TextStyle(fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList()
+              : null,
+          onChanged: isEnabled
+              ? (val) {
+                  _onPlcChanged(val);
+                }
+              : null,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = _authController.currentUser;
@@ -1269,65 +1569,83 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
             ],
           ),
           
-          if (user.rol == 'administrador') ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-                border: Border.all(color: AppColors.outlineVariant),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.person_search_outlined, color: AppColors.primary, size: 20),
-                  const SizedBox(width: 12),
-                  const Text(
-                    'Registros de:',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: ListenableBuilder(
-                      listenable: _authController,
-                      builder: (context, _) {
-                        final usersList = _authController.users;
-                        if (usersList.isEmpty) {
-                          return const Text('Cargando usuarios...');
-                        }
-                        
-                        final hasSelected = usersList.any((u) => u.id == _selectedUserIdForAdmin);
-                        if (!hasSelected && usersList.isNotEmpty) {
-                          _selectedUserIdForAdmin = usersList.first.id;
-                        }
-
-                        return DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: _selectedUserIdForAdmin,
-                            isExpanded: true,
-                            items: usersList.map((u) {
-                              return DropdownMenuItem<String>(
-                                value: u.id,
-                                child: Text('${u.fullName} (${u.cedula})'),
-                              );
-                            }).toList(),
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() {
-                                  _selectedUserIdForAdmin = val;
-                                });
-                                _loadRegistry();
-                              }
-                            },
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
+          const SizedBox(height: 16),
+          // Sección de Filtros en Cascada (Usuario -> Tipo -> PLC)
+          Container(
+            padding: const EdgeInsets.all(AppConstants.spacingMd),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+              border: Border.all(color: AppColors.outlineVariant),
             ),
-          ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppColors.secondaryContainer,
+                        borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                      ),
+                      child: const Icon(Icons.account_tree_outlined, color: AppColors.primary, size: 18),
+                    ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'Filtros en Cascada (Usuario → Tipo → PLC)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (_registryController.isLoading || _typePlcController.isLoading)
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                ListenableBuilder(
+                  listenable: Listenable.merge([_authController, _typePlcController]),
+                  builder: (context, _) {
+                    return LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isDesktop = constraints.maxWidth >= 850;
+                        if (isDesktop) {
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: _buildUserSelector(user)),
+                              const SizedBox(width: 12),
+                              Expanded(child: _buildTipoSelector()),
+                              const SizedBox(width: 12),
+                              Expanded(child: _buildPlcSelector()),
+                            ],
+                          );
+                        } else {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildUserSelector(user),
+                              const SizedBox(height: 12),
+                              _buildTipoSelector(),
+                              const SizedBox(height: 12),
+                              _buildPlcSelector(),
+                            ],
+                          );
+                        }
+                      },
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
           
           const SizedBox(height: 20),
           // Bento Filter Section
@@ -1436,6 +1754,28 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                   ),
                 );
               }
+              if (_selectedPlcId == null) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+                    border: Border.all(color: AppColors.outlineVariant),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Column(
+                    children: [
+                      Icon(Icons.filter_alt_outlined, size: 48, color: AppColors.outline),
+                      SizedBox(height: 12),
+                      Text(
+                        'Seleccione un PLC en los filtros superiores para visualizar sus registros.',
+                        style: TextStyle(color: AppColors.onSurfaceVariant, fontSize: 14),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
               if (_registryController.registries.isEmpty) {
                 return Container(
                   padding: const EdgeInsets.symmetric(vertical: 48),
@@ -1449,7 +1789,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                     children: [
                       Icon(Icons.list_alt, size: 48, color: AppColors.outline),
                       SizedBox(height: 12),
-                      Text('No hay registros guardados para este usuario.', style: TextStyle(color: AppColors.onSurfaceVariant)),
+                      Text('No hay registros guardados para este PLC.', style: TextStyle(color: AppColors.onSurfaceVariant)),
                     ],
                   ),
                 );
@@ -1622,7 +1962,25 @@ class _RegistryDataTableSource extends DataTableSource {
         DataCell(Text(displayFecha)),
         DataCell(Text(displayHora)),
         ...sortedKeys.map((key) {
-          final val = reg.extraFields[key]?.toString() ?? '-';
+          final rawVal = reg.extraFields[key];
+          String val;
+          if (rawVal is Map) {
+            if (key == 'tipo') {
+              final nombre = rawVal['nombre']?.toString();
+              final tipo = rawVal['tipo']?.toString();
+              if (nombre != null && tipo != null) {
+                val = '$nombre ($tipo)';
+              } else {
+                val = nombre ?? tipo ?? rawVal.toString();
+              }
+            } else if (key == 'plc') {
+              val = rawVal['nombre']?.toString() ?? rawVal.toString();
+            } else {
+              val = rawVal.entries.map((e) => '${e.key}: ${e.value}').join(', ');
+            }
+          } else {
+            val = rawVal?.toString() ?? '-';
+          }
           return DataCell(Text(val));
         }),
       ],
