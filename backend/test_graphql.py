@@ -93,11 +93,60 @@ async def test_dashboard_operativo_graphql_query():
     assert "dashboardOperativo" in result.data
     print("✓ GraphQL Schema OK - Query dashboardOperativo ejecutada con éxito")
 
+async def test_dashboard_control_graphql_query():
+    query = """
+    query {
+      dashboardControl(desde: "2026-01-01", hasta: "2026-09-05", tipo: "barco") {
+        kpis {
+          horasOperacion
+          plcsActivos
+          totalRegistros
+        }
+        distribucionPorTipo {
+          tipo
+          totalPlcs
+          porcentaje
+        }
+        plcs {
+          nombre
+          ubicacion
+          tipo
+          totalRegistros
+          fechaRegistro
+          ultimaSenal
+          fecha_registro
+          ultima_senal
+        }
+      }
+    }
+    """
+    context = GraphQLContext(
+        request=None,
+        current_user=None,
+        dashboard_usecase=get_dashboard_usecase()
+    )
+    result = await schema.execute(query, context_value=context)
+    assert not result.errors, f"Errores en GraphQL: {result.errors}"
+    assert result.data is not None
+    assert "dashboardControl" in result.data
+    data = result.data["dashboardControl"]
+    assert "plcs" in data
+    assert len(data["plcs"]) > 0
+    first_plc = data["plcs"][0]
+    assert "nombre" in first_plc
+    assert "tipo" in first_plc
+    assert "ubicacion" in first_plc
+    assert "fechaRegistro" in first_plc
+    assert first_plc["fechaRegistro"] is not None
+    print("✓ GraphQL Schema OK - Query dashboardControl ejecutada con éxito:")
+    print(json.dumps(result.data, indent=2))
+
 async def main():
     print("Iniciando pruebas de verificación GraphQL...")
     test_routes()
     await test_dashboard_ventas_graphql_query()
     await test_dashboard_operativo_graphql_query()
+    await test_dashboard_control_graphql_query()
     print("\n¡Todas las pruebas pasaron satisfactoriamente!")
 
 if __name__ == "__main__":

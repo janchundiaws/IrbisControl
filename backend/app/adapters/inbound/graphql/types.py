@@ -125,15 +125,24 @@ class ResumenPLCType:
     ubicacion: str
     tipo: str
     total_registros: int
+    fecha_registro: Optional[str] = strawberry.field(name="fechaRegistro", default=None, description="Fecha del último registro del PLC")
+    fecha_registro_raw: Optional[str] = strawberry.field(name="fecha_registro", default=None, description="Fecha del último registro del PLC (snake_case)")
+    ultima_senal: Optional[str] = strawberry.field(name="ultimaSenal", default=None, description="Última señal recibida")
+    ultima_senal_raw: Optional[str] = strawberry.field(name="ultima_senal", default=None, description="Última señal recibida (snake_case)")
 
     @classmethod
     def from_domain(cls, entity) -> "ResumenPLCType":
+        fecha = getattr(entity, "fecha_registro", None) or getattr(entity, "ultima_senal", None)
         return cls(
             id=entity.id,
             nombre=entity.nombre,
             ubicacion=entity.ubicacion,
             tipo=entity.tipo,
-            total_registros=entity.total_registros
+            total_registros=entity.total_registros,
+            fecha_registro=fecha,
+            fecha_registro_raw=fecha,
+            ultima_senal=fecha,
+            ultima_senal_raw=fecha,
         )
 
 @strawberry.type(name="DashboardControl", description="Dashboard integral de IrbisControl para Barcos, Industria y Camaroneras")

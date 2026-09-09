@@ -110,31 +110,58 @@ class DashboardMongoRepository(DashboardRepository):
         consumo_total = 0.0
         meses_conteo: Dict[str, int] = {}
         registros_por_plc: Dict[str, int] = {}
+        ultima_senal_por_plc: Dict[str, str] = {}
 
         for r in registries_docs:
             f_reg = r.get("fecha_registro")
+            f_reg_str = None
             if isinstance(f_reg, datetime):
                 m_str = f_reg.strftime("%Y-%m")
+                f_reg_str = f_reg.strftime("%Y-%m-%d %H:%M:%S")
             elif isinstance(f_reg, str) and len(f_reg) >= 7:
                 m_str = f_reg[:7]
+                f_reg_str = f_reg
             else:
                 m_str = "2026-01"
+                f_reg_str = str(f_reg) if f_reg else None
             meses_conteo[m_str] = meses_conteo.get(m_str, 0) + 1
 
             r_plc_id = str(r.get("plc_id", ""))
             registros_por_plc[r_plc_id] = registros_por_plc.get(r_plc_id, 0) + 1
+            if r_plc_id and f_reg_str:
+                curr = ultima_senal_por_plc.get(r_plc_id)
+                if not curr or f_reg_str > curr:
+                    ultima_senal_por_plc[r_plc_id] = f_reg_str
 
             horas_op += float(r.get("horas_operacion", r.get("horas", 1.5)))
             consumo_total += float(r.get("consumo_kwh", r.get("consumo", 125.0)))
 
         resumen_plcs = []
         for p in plcs_enriquecidos:
+            ult_senal = ultima_senal_por_plc.get(p["id"])
+            if not ult_senal:
+                try:
+                    last_doc = await self.registries_collection.find_one(
+                        {"plc_id": p["id"]},
+                        sort=[("fecha_registro", -1)]
+                    )
+                    if last_doc and last_doc.get("fecha_registro"):
+                        lf = last_doc["fecha_registro"]
+                        if isinstance(lf, datetime):
+                            ult_senal = lf.strftime("%Y-%m-%d %H:%M:%S")
+                        else:
+                            ult_senal = str(lf)
+                except Exception:
+                    pass
+
             resumen_plcs.append(ResumenPLC(
                 id=p["id"],
                 nombre=p["nombre"],
                 ubicacion=p["ubicacion"],
                 tipo=p["tipo"],
-                total_registros=registros_por_plc.get(p["id"], 0)
+                total_registros=registros_por_plc.get(p["id"], 0),
+                fecha_registro=ult_senal,
+                ultima_senal=ult_senal
             ))
 
         total_plcs_global = sum(conteo_por_tipo.values())
@@ -196,10 +223,10 @@ class DashboardMongoRepository(DashboardRepository):
         ]
 
         plcs_muestra = [
-            ResumenPLC(id="plc_01", nombre="PLC Puente Mando - Buque 01", ubicacion="Manta, Muelle 4", tipo="barco", total_registros=1240),
-            ResumenPLC(id="plc_02", nombre="PLC Sala de Máquinas - Planta Principal", ubicacion="Guayaquil, Zona Industrial", tipo="industria", total_registros=1850),
-            ResumenPLC(id="plc_03", nombre="PLC Estación de Bombeo Piscina 4", ubicacion="Santa Elena, Camaronera Norte", tipo="camaronera", total_registros=980),
-            ResumenPLC(id="plc_04", nombre="PLC Generador Auxiliar - Barco Atunero", ubicacion="Posorja", tipo="barco", total_registros=1120),
+            ResumenPLC(id="plc_01", nombre="PLC Puente Mando - Buque 01", ubicacion="Manta, Muelle 4", tipo="barco", total_registros=1240, fecha_registro="2026-09-05 14:32:10", ultima_senal="2026-09-05 14:32:10"),
+            ResumenPLC(id="plc_02", nombre="PLC Sala de Máquinas - Planta Principal", ubicacion="Guayaquil, Zona Industrial", tipo="industria", total_registros=1850, fecha_registro="2026-09-05 14:25:40", ultima_senal="2026-09-05 14:25:40"),
+            ResumenPLC(id="plc_03", nombre="PLC Estación de Bombeo Piscina 4", ubicacion="Santa Elena, Camaronera Norte", tipo="camaronera", total_registros=980, fecha_registro="2026-09-05 14:18:22", ultima_senal="2026-09-05 14:18:22"),
+            ResumenPLC(id="plc_04", nombre="PLC Generador Auxiliar - Barco Atunero", ubicacion="Posorja", tipo="barco", total_registros=1120, fecha_registro="2026-09-05 13:55:01", ultima_senal="2026-09-05 13:55:01"),
         ]
 
         if tipo:

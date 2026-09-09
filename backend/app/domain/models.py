@@ -109,6 +109,8 @@ class ResumenPLC(BaseModel):
     ubicacion: str
     tipo: str
     total_registros: int = 0
+    fecha_registro: Optional[str] = None
+    ultima_senal: Optional[str] = None
 
 class DashboardControl(BaseModel):
     kpis: KpisOperativos
