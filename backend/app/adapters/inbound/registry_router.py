@@ -38,11 +38,14 @@ async def get_registries_by_plc(
     db_registries = await registry_usecase.get_registries_by_plc_id(plc_id)
     response_data = []
     for reg in db_registries:
+        extra_fields = {k: v for k, v in reg.model_extra.items() if k not in ("tipo", "plc")}
         reg_dict = {
             "id": reg.id,
             "plc_id": reg.plc_id,
             "fecha_registro": reg.fecha_registro,
-            **reg.model_extra
+            "tipo": reg.tipo,
+            "plc": reg.plc,
+            **extra_fields
         }
         response_data.append(reg_dict)
     return ApiResponse(
@@ -58,7 +61,7 @@ async def get_registry_by_user(
     current_user: Usuario = Depends(get_current_user),
     registry_usecase: RegistryUseCase = Depends(get_registry_usecase)
 ):
-    if current_user.id != usuario_id:
+    if current_user.rol != UserRole.ADMINISTRADOR and current_user.id != usuario_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No tienes permiso para consultar el registro de otro usuario"
@@ -66,12 +69,15 @@ async def get_registry_by_user(
     db_registries = await registry_usecase.get_registry_by_user_id(usuario_id)
     response_data = []
     for reg in db_registries:
+        extra_fields = {k: v for k, v in reg.model_extra.items() if k not in ("tipo", "plc")}
         reg_dict = {
             "id": reg.id,
             "plc_id": reg.plc_id,
-            "usuario_id": getattr(reg, "usuario_id", None),
+            "usuario_id": usuario_id,
             "fecha_registro": reg.fecha_registro,
-            **reg.model_extra
+            "tipo": reg.tipo,
+            "plc": reg.plc,
+            **extra_fields
         }
         response_data.append(reg_dict)
     return ApiResponse(
@@ -135,12 +141,15 @@ async def get_registry_by_user_as_admin(
     db_registries = await registry_usecase.get_registry_by_user_id(usuario_id)
     response_data = []
     for reg in db_registries:
+        extra_fields = {k: v for k, v in reg.model_extra.items() if k not in ("tipo", "plc")}
         reg_dict = {
             "id": reg.id,
             "plc_id": reg.plc_id,
-            "usuario_id": getattr(reg, "usuario_id", None),
+            "usuario_id": usuario_id,
             "fecha_registro": reg.fecha_registro,
-            **reg.model_extra
+            "tipo": reg.tipo,
+            "plc": reg.plc,
+            **extra_fields
         }
         response_data.append(reg_dict)
     return ApiResponse(

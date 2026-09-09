@@ -8,6 +8,10 @@ class RegistryRepository(ABC):
         pass
 
     @abstractmethod
+    async def get_by_plc_ids(self, plc_ids: list[str]) -> list[Registro]:
+        pass
+
+    @abstractmethod
     async def get_by_user_id(self, user_id: str) -> Optional[list[Registro]]:
         pass
 

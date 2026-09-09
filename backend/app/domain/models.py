@@ -44,7 +44,9 @@ class Registro(BaseModel):
     id: Optional[str] = None
     plc_id: str
     fecha_registro: Optional[datetime] = None
-    usuario_id: Optional[str] = None
+    tipo: Optional[Dict[str, Any]] = Field(default=None, exclude=True)
+    plc: Optional[Dict[str, Any]] = Field(default=None, exclude=True)
+    #usuario_id: Optional[str] = None
 
 class Configuracion(BaseModel):
     id: Optional[str] = None

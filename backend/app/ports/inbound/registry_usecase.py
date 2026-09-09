@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from app.domain.models import Registro
 from app.ports.outbound.registry_repository import RegistryRepository
 from app.ports.outbound.plc_repository import PLCRepository
+from app.ports.outbound.type_repository import TypeRepository
 from app.ports.outbound.user_repository import UserRepository
 from app.domain.exceptions import RegistryNotFoundError, ValidationError, PLCNotFoundError, UserNotFoundError
 
@@ -11,11 +12,13 @@ class RegistryUseCase:
         self, 
         registry_repository: RegistryRepository, 
         plc_repository: PLCRepository,
-        user_repository: Optional[UserRepository] = None
+        user_repository: Optional[UserRepository] = None,
+        type_repository: Optional[TypeRepository] = None
     ):
         self.registry_repository = registry_repository
         self.plc_repository = plc_repository
         self.user_repository = user_repository
+        self.type_repository = type_repository
 
     async def create_registry(self, data: Dict[str, Any]) -> Registro:
         # Extraer id del PLC (plc_id)
@@ -56,12 +59,83 @@ class RegistryUseCase:
         registries = await self.registry_repository.get_by_plc_id(plc_id)
         if not registries:
             raise RegistryNotFoundError(f"No se encontró ningún registro para el PLC '{plc_id}'.")
+
+        plc_dict = None
+        tipo_dict = None
+        if self.plc_repository:
+            plc = await self.plc_repository.get_by_id(plc_id)
+            if plc:
+                plc_dict = {"nombre": plc.nombre}
+                if plc.tipo_id and self.type_repository:
+                    t = await self.type_repository.get_by_id(plc.tipo_id)
+                    if t:
+                        tipo_dict = {
+                            "tipo": t.tipo.value if hasattr(t.tipo, "value") else str(t.tipo),
+                            "nombre": t.nombre
+                        }
+
+        for reg in registries:
+            reg.plc = plc_dict
+            reg.tipo = tipo_dict
+
         return registries
 
     async def get_registry_by_user_id(self, user_id: str) -> List[Registro]:
-        registries = await self.registry_repository.get_by_user_id(user_id)
+        # 1. Validar existencia del usuario
+        if self.user_repository:
+            user = await self.user_repository.get_by_id(user_id)
+            if not user:
+                raise UserNotFoundError(f"El usuario con id '{user_id}' no existe.")
+
+        # 2. Resolver Usuario -> Tipo
+        if not self.type_repository:
+            registries = await self.registry_repository.get_by_user_id(user_id)
+            if not registries:
+                raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+            return registries
+
+        tipos = await self.type_repository.get_by_user_id(user_id)
+        if not tipos:
+            raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+
+        tipo_ids = [t.id for t in tipos if t.id]
+        if not tipo_ids:
+            raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+
+        # 3. Resolver Tipo -> PLC
+        plcs = await self.plc_repository.get_by_tipo_ids(tipo_ids)
+        if not plcs:
+            raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+
+        plc_ids = [p.id for p in plcs if p.id]
+        if not plc_ids:
+            raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+
+        # 4. Resolver PLC -> Registro
+        registries = await self.registry_repository.get_by_plc_ids(plc_ids)
         if not registries:
             raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+
+        # 5. Enriquecer cada registro con tipo y plc
+        tipo_map = {str(t.id): t for t in tipos if t.id}
+        plc_map = {str(p.id): p for p in plcs if p.id}
+
+        for reg in registries:
+            p = plc_map.get(str(reg.plc_id))
+            if p:
+                reg.plc = {"nombre": p.nombre}
+                t = tipo_map.get(str(p.tipo_id))
+                if t:
+                    reg.tipo = {
+                        "tipo": t.tipo.value if hasattr(t.tipo, "value") else str(t.tipo),
+                        "nombre": t.nombre
+                    }
+                else:
+                    reg.tipo = None
+            else:
+                reg.plc = None
+                reg.tipo = None
+
         return registries
 
     async def update_registry(self, user_id: str, data: Dict[str, Any]) -> Registro:
@@ -70,7 +144,7 @@ class RegistryUseCase:
             if not user:
                 raise UserNotFoundError("El usuario asociado al registro no existe.")
 
-        registries = await self.registry_repository.get_by_user_id(user_id)
+        registries = await self.get_registry_by_user_id(user_id)
         if not registries:
             raise RegistryNotFoundError("No existe un registro previo para este usuario. Debe crearlo primero.")
 

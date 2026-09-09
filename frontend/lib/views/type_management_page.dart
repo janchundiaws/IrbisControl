@@ -1217,14 +1217,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
         const SizedBox(height: 16),
 
         // Tabla de Tipos
-        if (_typePlcController.tipos.isEmpty)
-          _buildEmptyState(
-            icon: Icons.category_outlined,
-            title: 'No hay tipos registrados para este usuario.',
-            buttonLabel: 'Crear Primer Tipo',
-            onPressed: () => _showTipoFormModal(),
-          )
-        else if (tipos.isEmpty)
+        if (tipos.isEmpty)
           _buildEmptyFilterState()
         else
           Container(
@@ -1258,7 +1251,6 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                   DataColumn2(label: Text('PLCs Asociados', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
                   DataColumn2(label: Text('Observación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
                   DataColumn2(label: Text('Fecha Creación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
-                  DataColumn2(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.S),
                 ],
                 source: _TiposDataTableSource(
                   tipos: tipos,
@@ -1366,14 +1358,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
         const SizedBox(height: 16),
 
         // Tabla de PLCs
-        if (_typePlcController.plcs.isEmpty)
-          _buildEmptyState(
-            icon: Icons.memory_outlined,
-            title: 'No hay PLCs registrados para este usuario.',
-            buttonLabel: 'Crear Primer PLC',
-            onPressed: () => _showPlcFormModal(),
-          )
-        else if (plcs.isEmpty)
+        if (plcs.isEmpty)
           _buildEmptyFilterState()
         else
           Container(
@@ -1402,12 +1387,12 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                 headingRowColor: WidgetStateProperty.all(AppColors.surfaceContainerLow),
                 columns: const [
                   DataColumn2(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold)), fixedWidth: 90),
+                  DataColumn2(label: Text('ID PLC', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.S),
                   DataColumn2(label: Text('Nombre PLC', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
                   DataColumn2(label: Text('Tipo Asociado', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
                   DataColumn2(label: Text('Ubicación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
                   DataColumn2(label: Text('Observación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
                   DataColumn2(label: Text('Fecha Creación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
-                  DataColumn2(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.S),
                 ],
                 source: _PlcsDataTableSource(
                   plcs: plcs,
@@ -1704,13 +1689,7 @@ class _TiposDataTableSource extends DataTableSource {
             style: const TextStyle(color: AppColors.onSurfaceVariant),
           ),
         ),
-        DataCell(Text(t.formattedDate)),
-        DataCell(
-          Text(
-            t.id,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-          ),
-        ),
+        DataCell(Text(t.formattedDate))
       ],
     );
   }
@@ -1767,34 +1746,6 @@ class _PlcsDataTableSource extends DataTableSource {
           ),
         ),
         DataCell(
-          Text(
-            p.nombre,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-          ),
-        ),
-        DataCell(
-          linkedTipo != null
-              ? buildCategoryBadge(linkedTipo.tipo, linkedTipo.nombre, linkedTipo.icon)
-              : const Text('Sin tipo', style: TextStyle(color: AppColors.onSurfaceVariant)),
-        ),
-        DataCell(
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.location_on_outlined, size: 14, color: AppColors.primary),
-              const SizedBox(width: 4),
-              Text(p.ubicacion.length > 15 ? '${p.ubicacion.substring(0, 15)}...' : p.ubicacion),
-            ],
-          ),
-        ),
-        DataCell(
-          Text(
-            p.observacion?.isNotEmpty == true ? p.observacion! : '-',
-            style: const TextStyle(color: AppColors.onSurfaceVariant),
-          ),
-        ),
-        DataCell(Text(p.formattedDate)),
-        DataCell(
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1826,6 +1777,34 @@ class _PlcsDataTableSource extends DataTableSource {
             ],
           ),
         ),
+        DataCell(
+          Text(
+            p.nombre,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          ),
+        ),
+        DataCell(
+          linkedTipo != null
+              ? buildCategoryBadge(linkedTipo.tipo, linkedTipo.nombre, linkedTipo.icon)
+              : const Text('Sin tipo', style: TextStyle(color: AppColors.onSurfaceVariant)),
+        ),
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.location_on_outlined, size: 14, color: AppColors.primary),
+              const SizedBox(width: 4),
+              Text(p.ubicacion.length > 15 ? '${p.ubicacion.substring(0, 15)}...' : p.ubicacion),
+            ],
+          ),
+        ),
+        DataCell(
+          Text(
+            p.observacion?.isNotEmpty == true ? p.observacion! : '-',
+            style: const TextStyle(color: AppColors.onSurfaceVariant),
+          ),
+        ),
+        DataCell(Text(p.formattedDate)),
       ],
     );
   }

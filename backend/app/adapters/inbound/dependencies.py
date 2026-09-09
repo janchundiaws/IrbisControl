@@ -30,7 +30,12 @@ def get_auth_usecase() -> AuthUseCase:
     return AuthUseCase(user_repository)
 
 def get_registry_usecase() -> RegistryUseCase:
-    return RegistryUseCase(registry_repository, plc_repository, user_repository)
+    return RegistryUseCase(
+        registry_repository=registry_repository,
+        plc_repository=plc_repository,
+        user_repository=user_repository,
+        type_repository=type_repository
+    )
 
 def get_config_usecase() -> ConfigUseCase:
     return ConfigUseCase(config_repository)

@@ -26,6 +26,13 @@ class PLCMongoRepository(PLCRepository):
         docs = await cursor.to_list(length=1000)
         return [self._to_entity(doc) for doc in docs] if docs else []
 
+    async def get_by_tipo_ids(self, tipo_ids: List[str]) -> List[PLC]:
+        if not tipo_ids:
+            return []
+        cursor = self.collection.find({"tipo_id": {"$in": tipo_ids}})
+        docs = await cursor.to_list(length=1000)
+        return [self._to_entity(doc) for doc in docs] if docs else []
+
     async def get_all(self) -> List[PLC]:
         cursor = self.collection.find()
         docs = await cursor.to_list(length=1000)

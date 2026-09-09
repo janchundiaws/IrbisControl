@@ -12,6 +12,10 @@ class PLCRepository(ABC):
         pass
 
     @abstractmethod
+    async def get_by_tipo_ids(self, tipo_ids: List[str]) -> List[PLC]:
+        pass
+
+    @abstractmethod
     async def get_all(self) -> List[PLC]:
         pass
 
