@@ -15,12 +15,14 @@ class DashboardController extends ChangeNotifier {
   List<Map<String, dynamic>> _devices = [];
   Map<String, dynamic>? _kpis;
   List<Map<String, dynamic>> _distribucion = [];
+  List<Map<String, dynamic>> _registrosPorMes = [];
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   List<Map<String, dynamic>> get devices => _devices;
   Map<String, dynamic>? get kpis => _kpis;
   List<Map<String, dynamic>> get distribucion => _distribucion;
+  List<Map<String, dynamic>> get registrosPorMes => _registrosPorMes;
 
   /// Consulta el endpoint de GraphQL con el query de dashboardControl
   Future<void> fetchDashboardControl({
@@ -36,9 +38,9 @@ class DashboardController extends ChangeNotifier {
 
     // Construcción de argumentos dinámicos para GraphQL
     final args = <String>[];
-    if (desde != null) args.add('desde: "$desde"');
-    if (hasta != null) args.add('hasta: "$hasta"');
-    if (tipo != null) args.add('tipo: "$tipo"');
+    if (desde != null && desde.trim().isNotEmpty) args.add('desde: "$desde"');
+    if (hasta != null && hasta.trim().isNotEmpty) args.add('hasta: "$hasta"');
+    if (tipo != null && tipo.trim().isNotEmpty) args.add('tipo: "$tipo"');
     final argsString = args.isNotEmpty ? '(${args.join(', ')})' : '';
 
     final query = '''
@@ -48,6 +50,10 @@ query {
       horasOperacion
       plcsActivos
       totalRegistros
+    }
+    registrosPorMes {
+      mes
+      total
     }
     distribucionPorTipo {
       tipo
@@ -87,6 +93,10 @@ query {
                     ?.map((e) => Map<String, dynamic>.from(e as Map))
                     .toList() ??
                 [];
+            _registrosPorMes = (dash['registrosPorMes'] as List?)
+                    ?.map((e) => Map<String, dynamic>.from(e as Map))
+                    .toList() ??
+                [];
             final rawPlcs = dash['plcs'] as List?;
             if (rawPlcs != null) {
               _devices = rawPlcs.map((item) {
@@ -101,10 +111,10 @@ query {
                   'name': map['nombre']?.toString() ?? 'PLC Sin Nombre',
                   'type': map['tipo']?.toString() ?? 'N/A',
                   'location': map['ubicacion']?.toString() ?? 'N/A',
-                  'status': totalReg > 0 || fechaReg != null ? 'Activo' : 'Standby',
+                  'status': totalReg > 0 || fechaReg != null ? 'Activo' : 'Inactivo',
                   'statusColor': totalReg > 0 || fechaReg != null
                       ? const Color(0xFF059669)
-                      : const Color(0xFF6366F1),
+                      : const Color(0xFFDC2626),
                   'lastPing': fechaReg ?? 'Sin señal',
                   'totalRegistros': totalReg,
                 };

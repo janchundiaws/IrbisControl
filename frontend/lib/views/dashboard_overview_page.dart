@@ -66,8 +66,12 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
             ],
           ),
           const SizedBox(height: 20),
-
-          // Metrics Bento Grid
+          _buildChartsSection(context),
+          const SizedBox(height: 28),
+          // Sección inferior: Estado de Dispositivos PLC y Telemetría Reciente
+          _buildDeviceTelemetrySummary(),
+          const SizedBox(height: 32),
+                    // Metrics Bento Grid
           LayoutBuilder(
             builder: (context, constraints) {
               final isWide = constraints.maxWidth > 900;
@@ -150,134 +154,111 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
             },
           ),
           const SizedBox(height: 28),
-
-          // Sección de Gráficas con package_reports
-          Row(
-            children: [
-              const Icon(Icons.analytics_outlined, size: 22, color: AppColors.primary),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Reportes y Gráficas de Rendimiento',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                        fontFamily: 'Inter',
-                      ),
-                    ),
-                    Text(
-                      'Gráficas interactivas generadas con data importada, en tiempo real.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _buildChartsSection(context),
-          const SizedBox(height: 28),
-          // Sección inferior: Estado de Dispositivos PLC y Telemetría Reciente
-          _buildDeviceTelemetrySummary(),
-          const SizedBox(height: 32),
         ],
       ),
     );
   }
 
   Widget _buildChartsSection(BuildContext context) {
-    final barData = [
-      ChartData(nome: 'Ene', valor: 140, type: int, color: AppColors.primary),
-      ChartData(nome: 'Feb', valor: 210, type: int, color: const Color(0xFF0284C7)),
-      ChartData(nome: 'Mar', valor: 320, type: int, color: const Color(0xFF10B981)),
-      ChartData(nome: 'Abr', valor: 280, type: int, color: const Color(0xFFF59E0B)),
-      ChartData(nome: 'May', valor: 390, type: int, color: const Color(0xFF6366F1)),
-      ChartData(nome: 'Jun', valor: 450, type: int, color: const Color(0xFFEC4899)),
-    ];
+    return ListenableBuilder(
+      listenable: _dashboardController,
+      builder: (context, _) {
+        final registros = _dashboardController.registrosPorMes;
+        final barData = registros.map((e) {
+          return ChartData(
+            nome: e['mes'],
+            valor: e['total'],
+            type: int,
+            color: AppColors.primary,
+          );
+        }).toList();
 
-    final circularData = [
-      ChartData(nome: 'Barcos', valor: 45, perc: 45, color: const Color(0xFF0284C7)),
-      ChartData(nome: 'Vehículos', valor: 35, perc: 35, color: const Color(0xFF10B981)),
-      ChartData(nome: 'Empresas', valor: 20, perc: 20, color: const Color(0xFFF59E0B)),
-    ];
+        final distribucion = _dashboardController.distribucion;
+        final circularData = distribucion.isNotEmpty
+            ? distribucion.map((item) {
+                final tipo = (item['tipo']?.toString() ?? 'barco').toLowerCase();
+                final total = (item['totalPlcs'] as num?)?.toDouble() ?? 0.0;
+                final pct = (item['porcentaje'] as num?)?.toDouble() ?? 0.0;
+                Color color;
+                switch (tipo) {
+                  case 'barco':
+                    color = const Color(0xFF0284C7);
+                    break;
+                  case 'industria':
+                    color = const Color(0xFF10B981);
+                    break;
+                  case 'camaronera':
+                    color = const Color(0xFFF59E0B);
+                    break;
+                  default:
+                    color = const Color(0xFF6366F1);
+                }
+                final label = tipo.isNotEmpty
+                    ? '${tipo[0].toUpperCase()}${tipo.substring(1)}'
+                    : 'Otro';
+                final countLabel = total.toInt() == 1 ? '1 PLC' : '${total.toInt()} PLCs';
+                return ChartData(nome: '$label ($countLabel)', valor: total, perc: pct, color: color);
+              }).toList()
+            : [
+                ChartData(nome: 'Barco (5 PLCs)', valor: 5.0, perc: 62.5, color: const Color(0xFF0284C7)),
+                ChartData(nome: 'Industria (2 PLCs)', valor: 2.0, perc: 25.0, color: const Color(0xFF10B981)),
+                ChartData(nome: 'Camaronera (1 PLC)', valor: 1.0, perc: 12.5, color: const Color(0xFFF59E0B)),
+              ];
 
-    final lineData = [
-      ChartData(nome: 'Lun', valor: 45, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
-      ChartData(nome: 'Mar', valor: 82, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
-      ChartData(nome: 'Mié', valor: 68, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
-      ChartData(nome: 'Jue', valor: 110, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
-      ChartData(nome: 'Vie', valor: 135, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
-      ChartData(nome: 'Sáb', valor: 90, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
-      ChartData(nome: 'Dom', valor: 55, type: int, title: 'Flujo Semanal__', color: AppColors.primary),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth > 800;
-
-        final barChartCard = _buildChartContainer(
-          title: 'Registros por Mes (Barras)',
-          subtitle: 'Histórico de ingresos en los últimos 6 meses',
-          icon: Icons.bar_chart_outlined,
-          chart: barChartHorizontal(
-            dados: barData,
-            isTransposed: false,
-            numberFormatSymbol: '',
-          ),
+        final totalPlcs = circularData.fold<int>(
+          0,
+          (sum, item) => sum + item.valor.toInt(),
         );
 
-        final circularChartCard = _buildChartContainer(
-          title: 'Distribución por Tipo (Circular)',
-          subtitle: 'Proporción de usuarios según categoría',
-          icon: Icons.pie_chart_outline,
-          chart: sfCircularChart(
-            dados: circularData,
-          ),
-        );
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth > 800;
 
-        final lineChartCard = _buildChartContainer(
-          title: 'Flujo de Actividad Semanal (Líneas)',
-          subtitle: 'Tendencia diaria de flujo de registros en tiempo real',
-          icon: Icons.show_chart_outlined,
-          chart: sfLineCartesianChart(
-            dados: lineData,
-          ),
-        );
-
-        if (isWide) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: barChartCard),
-                  const SizedBox(width: AppConstants.spacingMd),
-                  Expanded(child: circularChartCard),
-                ],
+            final barChartCard = _buildChartContainer(
+              title: 'Registros por Mes',
+              subtitle: 'Histórico de ingresos en los últimos 6 meses',
+              icon: Icons.bar_chart_outlined,
+              chart: barChartHorizontal(
+                dados: barData,
+                isTransposed: false,
+                numberFormatSymbol: '',
               ),
-              const SizedBox(height: AppConstants.spacingMd),
-              lineChartCard,
-            ],
-          );
-        } else {
-          return Column(
-            children: [
-              barChartCard,
-              const SizedBox(height: AppConstants.spacingMd),
-              circularChartCard,
-              const SizedBox(height: AppConstants.spacingMd),
-              lineChartCard,
-            ],
-          );
-        }
+            );
+
+            final circularChartCard = _buildChartContainer(
+              title: 'Distribución por Tipo',
+              subtitle: 'Total: $totalPlcs PLCs distribuidos por categoría',
+              icon: Icons.pie_chart_outline,
+              chart: sfCircularChart(
+                dados: circularData,
+              ),
+            );
+
+            if (isWide) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: barChartCard),
+                      const SizedBox(width: AppConstants.spacingMd),
+                      Expanded(child: circularChartCard),
+                    ],
+                  )
+                ],
+              );
+            } else {
+              return Column(
+                children: [
+                  barChartCard,
+                  const SizedBox(height: AppConstants.spacingMd),
+                  circularChartCard,
+                ],
+              );
+            }
+          },
+        );
       },
     );
   }
@@ -537,13 +518,13 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                       Icon(Icons.memory_outlined, size: 20, color: AppColors.primary),
                       SizedBox(width: 8),
                       Text(
-                        'Estado de Controladores PLC y Conectividad',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.onSurface,
-                          fontFamily: 'Inter',
-                        ),
+                        'Estado de Controladores PLC',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                        fontFamily: 'Inter',
+                      ),
                       ),
                     ],
                   ),
@@ -636,12 +617,12 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                     ),
                     columns: const [
                       DataColumn2(
-                        label: Text('Dispositivo PLC', style: TextStyle(fontWeight: FontWeight.bold)),
-                        size: ColumnSize.L,
-                      ),
-                      DataColumn2(
                         label: Text('Tipo', style: TextStyle(fontWeight: FontWeight.bold)),
                         size: ColumnSize.S,
+                      ),
+                      DataColumn2(
+                        label: Text('Dispositivo', style: TextStyle(fontWeight: FontWeight.bold)),
+                        size: ColumnSize.L,
                       ),
                       DataColumn2(
                         label: Text('Ubicación', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -666,6 +647,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
 
                       return DataRow(
                         cells: [
+                          DataCell(_buildCategoryBadge(type)),
                           DataCell(Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -680,7 +662,6 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                               ),
                             ],
                           )),
-                          DataCell(Text(type)),
                           DataCell(Text(location)),
                           DataCell(Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -710,6 +691,56 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
           ),
         );
       },
+    );
+  }
+
+  Widget _buildCategoryBadge(String tipo) {
+    Color badgeColor;
+    String label;
+    IconData icon;
+    switch (tipo.toLowerCase()) {
+      case 'barco':
+        badgeColor = const Color(0xFF0284C7);
+        label = 'Barco';
+        icon = Icons.directions_boat_outlined;
+        break;
+      case 'industria':
+        badgeColor = const Color(0xFFD97706);
+        label = 'Industria';
+        icon = Icons.factory_outlined;
+        break;
+      case 'camaronera':
+        badgeColor = const Color(0xFF059669);
+        label = 'Camaronera';
+        icon = Icons.water_outlined;
+        break;
+      default:
+        badgeColor = AppColors.primary;
+        label = 'Otro';
+        icon = Icons.category_outlined;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: badgeColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: badgeColor),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: badgeColor,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
