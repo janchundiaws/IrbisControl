@@ -1,6 +1,12 @@
 class AppConstants {
-  // URL base de la API del backend
-  static const String baseUrl = 'http://localhost:8000';
+  // URL base de la API del backend (configurable mediante --dart-define=API_BASE_URL=...)
+  static const String baseUrl = 'https://api.irbiscontrol.app';
+  
+  /*String.fromEnvironment(
+    //'API_BASE_URL',
+    //defaultValue: 'http://localhost:8000',
+    defaultValue: 'https://api.irbiscontrol.app',
+  );*/
   
   // Spacing & Paddings
   static const double spacingSm = 8.0;
@@ -13,4 +19,11 @@ class AppConstants {
   static const double radiusMd = 8.0;
   static const double radiusLg = 12.0;
   static const double radiusFull = 999.0;
+
+  // Nombres de la aplicacion
+  static const String appName = 'Irbis Control';
+
+  //cantidad por defecto de paginacion
+  static const int defaultPageSize = 10;
+  
 }

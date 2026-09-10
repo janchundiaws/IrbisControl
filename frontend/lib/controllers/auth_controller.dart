@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:frontend/core/constants/app_constants.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/network/api_client.dart';
+import 'package:frontend/core/routes/app_routes.dart';
 import 'package:frontend/models/api_response.dart';
 import 'package:frontend/models/user_model.dart';
 
@@ -12,10 +14,12 @@ class AuthController extends ChangeNotifier {
   factory AuthController() => _instance;
   AuthController._internal();
 
+  final ApiClient _client = ApiClient();
   UserModel? _currentUser;
   String? _token;
   bool _isLoading = false;
   List<UserModel> _users = [];
+  bool _isHandlingUnauthorized = false;
 
   UserModel? get currentUser => _currentUser;
   String? get token => _token;
@@ -40,7 +44,7 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
     
     try {
-      final response = await http.post(
+      final response = await _client.post(
         Uri.parse('${AppConstants.baseUrl}/auth/login'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -78,7 +82,6 @@ class AuthController extends ChangeNotifier {
     String nombre,
     String apellido,
     String cedula,
-    String tipo,
     String password, {
     String? correo,
     String? direccion,
@@ -88,14 +91,13 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
     
     try {
-      final response = await http.post(
+      final response = await _client.post(
         Uri.parse('${AppConstants.baseUrl}/auth/register'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'nombre': nombre,
           'apellido': apellido,
           'cedula': cedula,
-          'tipo': tipo,
           'password': password,
           if (correo != null) 'correo': correo,
           if (direccion != null) 'direccion': direccion,
@@ -121,7 +123,7 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse('${AppConstants.baseUrl}/auth/usuarios'),
         headers: {
           'Content-Type': 'application/json',
@@ -155,7 +157,7 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await http.put(
+      final response = await _client.put(
         Uri.parse('${AppConstants.baseUrl}/auth/usuarios/$userId'),
         headers: {
           'Content-Type': 'application/json',
@@ -205,11 +207,55 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Manejo centralizado de sesión expirada o no autorizada (401)
+  Future<void> handleUnauthorized({String? message}) async {
+    if (_isHandlingUnauthorized) return;
+    if (_token == null && _currentUser == null) return;
+
+    _isHandlingUnauthorized = true;
+
+    try {
+      // 1. Limpiar sesión (token, usuario, SharedPreferences)
+      await logout();
+
+      // 2. Redireccionar al Login cerrando todas las rutas previas
+      AppRoutes.navigatorKey.currentState?.pushNamedAndRemoveUntil(
+        AppRoutes.login,
+        (route) => false,
+      );
+
+      // 3. Notificar al usuario mediante un SnackBar
+      final context = AppRoutes.navigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        if (messenger != null) {
+          messenger.clearSnackBars();
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                message ?? 'Tu sesión ha expirado o no es válida. Inicia sesión nuevamente.',
+                style: const TextStyle(color: AppColors.onPrimary),
+              ),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        }
+      }
+    } finally {
+      // Breve margen antes de permitir otro manejo para evitar duplicados concurrentes
+      Future.delayed(const Duration(seconds: 1), () {
+        _isHandlingUnauthorized = false;
+      });
+    }
+  }
+
   // Obtiene los datos del usuario logueado usando el token JWT
   Future<void> _fetchProfile() async {
     if (_token == null) return;
     try {
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse('${AppConstants.baseUrl}/auth/me'),
         headers: {
           'Content-Type': 'application/json',

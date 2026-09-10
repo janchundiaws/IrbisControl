@@ -1,4 +1,4 @@
-from app.domain.models import Usuario, UserType, UserRole
+from app.domain.models import Usuario, UserRole
 from app.ports.outbound.user_repository import UserRepository
 from app.domain.exceptions import UserAlreadyExistsError, InvalidCredentialsError, UserNotFoundError
 from app.core.security import get_password_hash, verify_password, create_access_token
@@ -12,7 +12,6 @@ class AuthUseCase:
         nombre: str, 
         apellido: str, 
         cedula: str, 
-        tipo: UserType, 
         password: str,
         correo: str = None,
         direccion: str = None,
@@ -27,7 +26,6 @@ class AuthUseCase:
             nombre=nombre,
             apellido=apellido,
             cedula=cedula,
-            tipo=tipo,
             activo=True,
             correo=correo,
             direccion=direccion,
@@ -46,8 +44,7 @@ class AuthUseCase:
 
         token_data = {
             "sub": user.id, 
-            "cedula": user.cedula, 
-            "tipo": user.tipo,
+            "cedula": user.cedula,
             "rol": user.rol
         }
         return create_access_token(data=token_data)
@@ -67,7 +64,6 @@ class AuthUseCase:
         nombre: str = None,
         apellido: str = None,
         cedula: str = None,
-        tipo: UserType = None,
         activo: bool = None,
         correo: str = None,
         direccion: str = None,
@@ -88,8 +84,6 @@ class AuthUseCase:
                 if existing:
                     raise UserAlreadyExistsError(f"Cédula {cedula} ya registrada.")
             user.cedula = cedula
-        if tipo is not None:
-            user.tipo = tipo
         if activo is not None:
             user.activo = activo
         if correo is not None:

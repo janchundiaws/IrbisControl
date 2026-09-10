@@ -1,6 +1,7 @@
 from typing import Dict, Any, Optional, List
-from pydantic import BaseModel, Field, ConfigDict
-from app.domain.models import UserType, UserRole
+from datetime import datetime
+from pydantic import BaseModel, Field, ConfigDict, model_validator
+from app.domain.models import UserRole, TipoEnum
 
 class DeleteRegistriesDTO(BaseModel):
     ids: List[str]
@@ -17,7 +18,6 @@ class UserRegisterDTO(BaseModel):
     nombre: str = Field(..., min_length=2, max_length=50)
     apellido: str = Field(..., min_length=2, max_length=50)
     cedula: str = Field(..., min_length=5, max_length=20)
-    tipo: UserType
     password: str = Field(..., min_length=6)
     correo: Optional[str] = None
     direccion: Optional[str] = None
@@ -36,7 +36,6 @@ class UserResponseDTO(BaseModel):
     nombre: str
     apellido: str
     cedula: str
-    tipo: UserType
     activo: bool
     correo: Optional[str] = None
     direccion: Optional[str] = None
@@ -50,7 +49,8 @@ class RegistroCreateDTO(BaseModel):
 
 class RegistroResponseDTO(BaseModel):
     id: str
-    usuario_id: str
+    plc_id: Optional[str] = None
+    usuario_id: Optional[str] = None
 
     model_config = ConfigDict(extra="allow", from_attributes=True)
 
@@ -72,9 +72,61 @@ class UserUpdateDTO(BaseModel):
     nombre: Optional[str] = None
     apellido: Optional[str] = None
     cedula: Optional[str] = None
-    tipo: Optional[UserType] = None
     activo: Optional[bool] = None
     correo: Optional[str] = None
     direccion: Optional[str] = None
     rol: Optional[UserRole] = None
     password: Optional[str] = None
+
+class TipoCreateDTO(BaseModel):
+    usuario_id: Optional[str] = Field(None, description="ID del usuario")
+    tipo: TipoEnum
+    nombre: str = Field(..., min_length=1)
+    observacion: Optional[str] = None
+
+    @model_validator(mode="after")
+    def resolve_user_id(self):
+        if not self.usuario_id and self.id_usuario:
+            self.usuario_id = self.id_usuario
+        return self
+
+class TipoUpdateDTO(BaseModel):
+    usuario_id: Optional[str] = None
+    tipo: Optional[TipoEnum] = None
+    nombre: Optional[str] = None
+    observacion: Optional[str] = None
+
+class TipoResponseDTO(BaseModel):
+    id: str
+    usuario_id: str
+    tipo: TipoEnum
+    nombre: str
+    observacion: Optional[str] = None
+    fecha_creacion: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+class PLCCreateDTO(BaseModel):
+    tipo_id: Optional[str] = Field(None, description="ID del tipo asociado")
+    nombre: str = Field(..., min_length=1)
+    ubicacion: str = Field(..., min_length=1)
+    observacion: Optional[str] = None
+
+
+class PLCUpdateDTO(BaseModel):
+    tipo_id: Optional[str] = None
+    nombre: Optional[str] = None
+    ubicacion: Optional[str] = None
+    observacion: Optional[str] = None
+
+
+class PLCResponseDTO(BaseModel):
+    id: str
+    tipo_id: str
+    nombre: str
+    ubicacion: str
+    observacion: Optional[str] = None
+    fecha_creacion: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+

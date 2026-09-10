@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/theme/app_theme.dart';
 import 'package:frontend/controllers/auth_controller.dart';
-import 'package:frontend/views/screens/login_screen.dart';
-import 'package:frontend/views/screens/dashboard_screen.dart';
-import 'package:frontend/views/screens/user_registration_screen.dart';
+import 'package:frontend/core/constants/app_constants.dart';
+import 'package:frontend/core/routes/app_routes.dart';
 
 void main() async {
   // Asegura la inicialización de canales nativos (necesario para SharedPreferences)
@@ -21,19 +20,14 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final authController = AuthController();
-    
     return MaterialApp(
-      title: 'Irbis Control Portal',
+      title: AppConstants.appName,
       theme: AppTheme.lightTheme,
       debugShowCheckedModeBanner: false,
-      // Redirige al Dashboard si ya tiene sesión guardada, de lo contrario al Login
-      initialRoute: authController.isAuthenticated ? '/dashboard' : '/login',
-      routes: {
-        '/login': (context) => const LoginScreen(),
-        '/dashboard': (context) => const DashboardScreen(),
-        '/register': (context) => const UserRegistrationScreen(),
-      },
+      navigatorKey: AppRoutes.navigatorKey,
+      onGenerateRoute: AppRoutes.onGenerateRoute,
+      onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
+      onUnknownRoute: AppRoutes.onUnknownRoute,
     );
   }
 }

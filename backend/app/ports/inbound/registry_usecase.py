@@ -1,85 +1,162 @@
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Union, Optional
 from datetime import datetime, timezone
-from app.domain.models import Registro, REQUIRED_FIELDS_BY_TYPE
+from app.domain.models import Registro
 from app.ports.outbound.registry_repository import RegistryRepository
+from app.ports.outbound.plc_repository import PLCRepository
+from app.ports.outbound.type_repository import TypeRepository
 from app.ports.outbound.user_repository import UserRepository
-from app.domain.exceptions import UserNotFoundError, RegistryNotFoundError, ValidationError
+from app.domain.exceptions import RegistryNotFoundError, ValidationError, PLCNotFoundError, UserNotFoundError
 
 class RegistryUseCase:
-    def __init__(self, registry_repository: RegistryRepository, user_repository: UserRepository):
+    def __init__(
+        self, 
+        registry_repository: RegistryRepository, 
+        plc_repository: PLCRepository,
+        user_repository: Optional[UserRepository] = None,
+        type_repository: Optional[TypeRepository] = None
+    ):
         self.registry_repository = registry_repository
+        self.plc_repository = plc_repository
         self.user_repository = user_repository
+        self.type_repository = type_repository
 
-    async def create_registry(self, user_id: str, data: Dict[str, Any]) -> Registro:
-        user = await self.user_repository.get_by_id(user_id)
-        if not user:
-            raise UserNotFoundError("El usuario asociado al registro no existe.")
+    async def create_registry(self, data: Dict[str, Any]) -> Registro:
+        # Extraer id del PLC (plc_id)
+        plc_id = data.get("plc_id")
+        if not plc_id:
+            raise ValidationError("Cada registro debe estar relacionado a un id de PLC ('plc_id').")
 
-        # Validar campos mínimos requeridos según el tipo de usuario
-        required_fields = REQUIRED_FIELDS_BY_TYPE.get(user.tipo, set())
-        missing_fields = required_fields - set(data.keys())
-        if missing_fields:
-            raise ValidationError(
-                f"Faltan campos obligatorios para el tipo '{user.tipo.value}': {', '.join(missing_fields)}"
-            )
+        plc_id = str(plc_id)
+        plc = await self.plc_repository.get_by_id(plc_id)
+        if not plc:
+            raise PLCNotFoundError(f"El PLC con id '{plc_id}' no existe.")
 
-        # Crear el registro (Pydantic capturará todos los campos extras gracias a ConfigDict(extra="allow"))
+        # Forzar fecha del servidor y normalizar campo plc_id
         fecha_actual = datetime.now(timezone.utc)
-        data.pop("fecha_registro", None)  # Forzar fecha del servidor
-        
+        data.pop("fecha_registro", None)
+
         new_registry = Registro(
-            usuario_id=user_id,
             fecha_registro=fecha_actual,
             **data
         )
         return await self.registry_repository.create(new_registry)
 
-    async def create_registries(self, registries_data: List[Dict[str, Any]], default_user_id: str) -> List[Registro]:
+    async def create_registries(self, registries_data: Union[List[Dict[str, Any]], Dict[str, Any]]) -> List[Registro]:
+        if isinstance(registries_data, dict):
+            registries_data = [registries_data]
+
         created_registries = []
-        for data in registries_data:
-            user_id = data.pop("usuario_id", default_user_id)
-            registry = await self.create_registry(user_id, data)
+        for item in registries_data:
+            data = dict(item)
+            registry = await self.create_registry(data)
             created_registries.append(registry)
         return created_registries
 
     async def delete_registries_by_ids(self, ids: List[str]) -> int:
         return await self.registry_repository.delete_by_ids(ids)
 
+    async def get_registries_by_plc_id(self, plc_id: str) -> List[Registro]:
+        registries = await self.registry_repository.get_by_plc_id(plc_id)
+        if not registries:
+            raise RegistryNotFoundError(f"No se encontró ningún registro para el PLC '{plc_id}'.")
+
+        plc_dict = None
+        tipo_dict = None
+        if self.plc_repository:
+            plc = await self.plc_repository.get_by_id(plc_id)
+            if plc:
+                plc_dict = {"nombre": plc.nombre}
+                if plc.tipo_id and self.type_repository:
+                    t = await self.type_repository.get_by_id(plc.tipo_id)
+                    if t:
+                        tipo_dict = {
+                            "tipo": t.tipo.value if hasattr(t.tipo, "value") else str(t.tipo),
+                            "nombre": t.nombre
+                        }
+
+        for reg in registries:
+            reg.plc = plc_dict
+            reg.tipo = tipo_dict
+
+        return registries
+
     async def get_registry_by_user_id(self, user_id: str) -> List[Registro]:
-        registries = await self.registry_repository.get_by_user_id(user_id)
+        # 1. Validar existencia del usuario
+        if self.user_repository:
+            user = await self.user_repository.get_by_id(user_id)
+            if not user:
+                raise UserNotFoundError(f"El usuario con id '{user_id}' no existe.")
+
+        # 2. Resolver Usuario -> Tipo
+        if not self.type_repository:
+            registries = await self.registry_repository.get_by_user_id(user_id)
+            if not registries:
+                raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+            return registries
+
+        tipos = await self.type_repository.get_by_user_id(user_id)
+        if not tipos:
+            raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+
+        tipo_ids = [t.id for t in tipos if t.id]
+        if not tipo_ids:
+            raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+
+        # 3. Resolver Tipo -> PLC
+        plcs = await self.plc_repository.get_by_tipo_ids(tipo_ids)
+        if not plcs:
+            raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+
+        plc_ids = [p.id for p in plcs if p.id]
+        if not plc_ids:
+            raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+
+        # 4. Resolver PLC -> Registro
+        registries = await self.registry_repository.get_by_plc_ids(plc_ids)
         if not registries:
             raise RegistryNotFoundError("No se encontró ningún registro para este usuario.")
+
+        # 5. Enriquecer cada registro con tipo y plc
+        tipo_map = {str(t.id): t for t in tipos if t.id}
+        plc_map = {str(p.id): p for p in plcs if p.id}
+
+        for reg in registries:
+            p = plc_map.get(str(reg.plc_id))
+            if p:
+                reg.plc = {"nombre": p.nombre}
+                t = tipo_map.get(str(p.tipo_id))
+                if t:
+                    reg.tipo = {
+                        "tipo": t.tipo.value if hasattr(t.tipo, "value") else str(t.tipo),
+                        "nombre": t.nombre
+                    }
+                else:
+                    reg.tipo = None
+            else:
+                reg.plc = None
+                reg.tipo = None
+
         return registries
 
     async def update_registry(self, user_id: str, data: Dict[str, Any]) -> Registro:
-        user = await self.user_repository.get_by_id(user_id)
-        if not user:
-            raise UserNotFoundError("El usuario asociado al registro no existe.")
+        if self.user_repository:
+            user = await self.user_repository.get_by_id(user_id)
+            if not user:
+                raise UserNotFoundError("El usuario asociado al registro no existe.")
 
-        registries = await self.registry_repository.get_by_user_id(user_id)
+        registries = await self.get_registry_by_user_id(user_id)
         if not registries:
             raise RegistryNotFoundError("No existe un registro previo para este usuario. Debe crearlo primero.")
 
-        # Si viene un ID en data, lo usamos para buscar el registro específico
         registry_id = data.pop("id", None)
         existing_registry = None
         if registry_id:
             existing_registry = next((r for r in registries if r.id == registry_id), None)
         
-        # De lo contrario, tomamos el más reciente (último de la lista)
         if not existing_registry:
             existing_registry = registries[-1]
 
-        # Validar que los campos actualizados contengan los requeridos (o mantener los que ya estaban)
         merged_data = {**existing_registry.model_extra, **data}
-        
-        required_fields = REQUIRED_FIELDS_BY_TYPE.get(user.tipo, set())
-        missing_fields = required_fields - set(merged_data.keys())
-        if missing_fields:
-            raise ValidationError(
-                f"La actualización elimina campos obligatorios para el tipo '{user.tipo.value}': {', '.join(missing_fields)}"
-            )
-
-        # Actualizar datos dinámicos
-        updated_registry = Registro(id=existing_registry.id, usuario_id=user_id, **merged_data)
+        plc_id = merged_data.get("plc_id") or getattr(existing_registry, "plc_id", None) or "general"
+        updated_registry = Registro(id=existing_registry.id, plc_id=str(plc_id), usuario_id=user_id, **merged_data)
         return await self.registry_repository.update(updated_registry)

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const Color primary = Color(0xFF000000);
-  static const Color secondary = Color(0xFF0058BE);
-  static const Color secondaryContainer = Color(0xFF2170E4);
-  static const Color primaryContainer = Color(0xFF131B2E);
+  // Colores inspirados en el isotipo oficial Irbis (Azul cerúleo corporativo #0079C0 y Blanco puro)
+  static const Color primary = Color(0xFF0079C0);
+  static const Color secondary = Color(0xFF005E96);
+  static const Color secondaryContainer = Color(0xFFE1F0F9);
+  static const Color primaryContainer = Color(0xFF005582);
   static const Color background = Color(0xFFF7F9FB);
   static const Color surface = Color(0xFFF7F9FB);
   
@@ -18,8 +19,8 @@ class AppColors {
   static const Color onSecondary = Color(0xFFFFFFFF);
   static const Color onSurface = Color(0xFF191C1E);
   static const Color onSurfaceVariant = Color(0xFF45464D);
-  static const Color outline = Color(0xFF76777D);
-  static const Color outlineVariant = Color(0xFFC6C6CD);
+  static const Color outline = Color(0xFF759CB6);
+  static const Color outlineVariant = Color(0xFFD3E4EF);
   
   static const Color error = Color(0xFFBA1A1A);
   static const Color errorContainer = Color(0xFFFFDAD6);
