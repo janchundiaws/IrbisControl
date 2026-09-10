@@ -24,9 +24,9 @@ class DashboardController extends ChangeNotifier {
 
   /// Consulta el endpoint de GraphQL con el query de dashboardControl
   Future<void> fetchDashboardControl({
-    String? desde = "2026-01-01",
-    String? hasta = "2026-09-05",
-    String? tipo = "barco",
+    String? desde = "",
+    String? hasta = "",
+    String? tipo = "",
   }) async {
     _isLoading = true;
     _errorMessage = null;

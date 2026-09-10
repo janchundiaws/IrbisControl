@@ -103723,9 +103723,9 @@ n.c=null
 n.a5()
 m=$.dZ().c
 d=A.b([],t.s)
-d.push('desde: "2026-01-01"')
-d.push('hasta: "2026-09-05"')
-d.push('tipo: "barco"')
+d.push('desde: ""')
+d.push('hasta: ""')
+d.push('tipo: ""')
 l="query {\n  dashboardControl"+(d.length!==0?"("+B.b.c4(d,", ")+")":"")+" {\n    kpis {\n      horasOperacion\n      plcsActivos\n      totalRegistros\n    }\n    distribucionPorTipo {\n      tipo\n      totalPlcs\n      porcentaje\n    }\n    plcs {\n      nombre\n      ubicacion\n      tipo\n      totalRegistros\n      fechaRegistro\n    }\n  }\n}\n"
 q=3
 c=A.d0("https://api.irbiscontrol.app/api/graphql")
