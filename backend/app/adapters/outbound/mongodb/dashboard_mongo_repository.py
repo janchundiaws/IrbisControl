@@ -93,11 +93,13 @@ class DashboardMongoRepository(DashboardRepository):
                 date_filter["$lte"] = hasta
             match_filter["fecha_registro"] = date_filter
 
-        if usuario_id:
-            match_filter["usuario_id"] = usuario_id
-
         if plc_id:
             match_filter["plc_id"] = plc_id
+        elif usuario_id:
+            user_type_ids = [str(t["_id"]) for t in types_docs if str(t.get("usuario_id", "")) == str(usuario_id)]
+            user_plc_ids = [str(p["_id"]) for p in plcs_docs if str(p.get("tipo_id", "")) in user_type_ids]
+            if user_plc_ids:
+                match_filter["plc_id"] = {"$in": user_plc_ids}
 
         try:
             cursor_reg = self.registries_collection.find(match_filter)

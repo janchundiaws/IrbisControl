@@ -19,7 +19,11 @@ class Query:
     ) -> DashboardControlType:
         usecase = info.context.dashboard_usecase
         current_user = info.context.current_user
-        user_id = current_user.id if current_user else None
+        
+        # El dashboard de control operativo es de monitoreo global para administradores
+        user_id = None
+        if current_user and getattr(current_user, "rol", None) != "administrador":
+            user_id = current_user.id
 
         result = await usecase.get_dashboard_control(
             desde=desde,

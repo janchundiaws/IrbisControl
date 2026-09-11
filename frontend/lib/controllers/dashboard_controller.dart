@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/core/network/api_client.dart';
-import 'package:frontend/controllers/auth_controller.dart';
 
 class DashboardController extends ChangeNotifier {
   static final DashboardController _instance = DashboardController._internal();
@@ -33,8 +32,6 @@ class DashboardController extends ChangeNotifier {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
-
-    final token = AuthController().token;
 
     // Construcción de argumentos dinámicos para GraphQL
     final args = <String>[];
@@ -70,14 +67,12 @@ query {
   }
 }
 ''';
-
     try {
       final response = await _client.post(
         Uri.parse('${AppConstants.baseUrl}/api/graphql'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
         },
         body: jsonEncode({'query': query}),
       );
