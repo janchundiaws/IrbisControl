@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/core/network/api_client.dart';
+import 'package:frontend/controllers/auth_controller.dart';
 
 class DashboardController extends ChangeNotifier {
   static final DashboardController _instance = DashboardController._internal();
@@ -68,11 +69,13 @@ query {
 }
 ''';
     try {
+      final token = AuthController().token;
       final response = await _client.post(
         Uri.parse('${AppConstants.baseUrl}/api/graphql'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
         },
         body: jsonEncode({'query': query}),
       );
