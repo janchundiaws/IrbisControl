@@ -50,6 +50,16 @@ class DashboardMongoRepository(DashboardRepository):
                 plc_query["_id"] = ObjectId(plc_id)
             except Exception:
                 plc_query["_id"] = plc_id
+        elif usuario_id:
+            from bson import ObjectId
+            user_type_ids = [str(t["_id"]) for t in types_docs if str(t.get("usuario_id", "")) == str(usuario_id)]
+            user_tipo_filters = list(user_type_ids)
+            for tid in user_type_ids:
+                try:
+                    user_tipo_filters.append(ObjectId(tid))
+                except Exception:
+                    pass
+            plc_query["tipo_id"] = {"$in": user_tipo_filters}
 
         try:
             plcs_cursor = self.plcs_collection.find(plc_query)
@@ -100,6 +110,8 @@ class DashboardMongoRepository(DashboardRepository):
             user_plc_ids = [str(p["_id"]) for p in plcs_docs if str(p.get("tipo_id", "")) in user_type_ids]
             if user_plc_ids:
                 match_filter["plc_id"] = {"$in": user_plc_ids}
+            else:
+                match_filter["plc_id"] = {"$in": []}
 
         try:
             cursor_reg = self.registries_collection.find(match_filter)

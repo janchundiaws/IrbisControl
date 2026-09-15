@@ -1342,7 +1342,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
 
     if (!isAdmin) {
       return _buildFilterCard(
-        title: '1. Usuario',
+        title: 'Usuario',
         icon: Icons.person_outline,
         child: Row(
           children: [
@@ -1362,14 +1362,14 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
 
     if (usersList.isEmpty && _authController.isLoading) {
       return _buildFilterCard(
-        title: '1. Usuario',
+        title: 'Usuario',
         icon: Icons.person_outline,
         child: const Text('Cargando usuarios...', style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant)),
       );
     }
 
     return _buildFilterCard(
-      title: '1. Usuario',
+      title: 'Usuario',
       icon: Icons.person_outline,
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
@@ -1401,7 +1401,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
     final isEnabled = _selectedUserIdForAdmin != null && !_typePlcController.isLoading;
 
     return _buildFilterCard(
-      title: '2. Tipo',
+      title: 'Tipo',
       icon: Icons.category_outlined,
       isEnabled: isEnabled,
       child: DropdownButtonHideUnderline(
@@ -1455,7 +1455,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
     final isEnabled = _selectedTipoId != null && availablePlcs.isNotEmpty;
 
     return _buildFilterCard(
-      title: '3. PLC',
+      title: 'PLC',
       icon: Icons.memory_outlined,
       isEnabled: isEnabled,
       child: DropdownButtonHideUnderline(
@@ -1583,24 +1583,6 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
               children: [
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AppColors.secondaryContainer,
-                        borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                      ),
-                      child: const Icon(Icons.account_tree_outlined, color: AppColors.primary, size: 18),
-                    ),
-                    const SizedBox(width: 10),
-                    const Text(
-                      'Filtros en Cascada (Usuario → Tipo → PLC)',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: AppColors.onSurface,
-                      ),
-                    ),
-                    const Spacer(),
                     if (_registryController.isLoading || _typePlcController.isLoading)
                       const SizedBox(
                         width: 16,

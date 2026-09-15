@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:data_table_2/data_table_2.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:package_reports/report_module/charts/chart_data.dart';
 import 'package:package_reports/report_module/charts/charts.dart';
+import 'package:frontend/controllers/dashboard_controller.dart';
 
 class ResumenPage extends StatefulWidget {
   final VoidCallback onAddUserPressed;
@@ -17,7 +19,14 @@ class ResumenPage extends StatefulWidget {
 }
 
 class _ResumenPageState extends State<ResumenPage> with Charts {
+  final _dashboardController = DashboardController();
   String _selectedPeriod = 'Mensual'; // 'Semanal', 'Mensual', 'Anual'
+
+  @override
+  void initState() {
+    super.initState();
+    _dashboardController.fetchDashboardControl();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -548,142 +557,253 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
   }
 
   // ==========================================
-  // RESUMEN DE TELEMETRÍA Y DISPOSITIVOS
+  // RESUMEN DE TELEMETRÍA Y DISPOSITIVOS (GRAPHQL)
   // ==========================================
   Widget _buildDeviceTelemetrySummary() {
-    final devices = [
-      {
-        'name': 'PLC Principal - Motor de Proa',
-        'type': 'Barco',
-        'location': 'Sala de Máquinas (Tablero 1)',
-        'status': 'Activo',
-        'statusColor': const Color(0xFF059669),
-        'lastPing': 'Hace 2 min',
-      },
-      {
-        'name': 'PLC Sensor de Oxígeno y PH',
-        'type': 'Camaronera',
-        'location': 'Piscina Sector B-4',
-        'status': 'Activo',
-        'statusColor': const Color(0xFF059669),
-        'lastPing': 'Hace 5 min',
-      },
-      {
-        'name': 'PLC Sistema de Envasado',
-        'type': 'Industria',
-        'location': 'Planta Principal Durán',
-        'status': 'Calibrando',
-        'statusColor': const Color(0xFFD97706),
-        'lastPing': 'Hace 14 min',
-      },
-      {
-        'name': 'PLC Bomba de Achique Auxiliar',
-        'type': 'Barco',
-        'location': 'Popa Nivel Inferior',
-        'status': 'Standby',
-        'statusColor': const Color(0xFF6366F1),
-        'lastPing': 'Hace 28 min',
-      },
-    ];
+    return ListenableBuilder(
+      listenable: _dashboardController,
+      builder: (context, _) {
+        final isLoading = _dashboardController.isLoading;
+        final devices = _dashboardController.devices;
+        final error = _dashboardController.errorMessage;
 
-    return Container(
-      padding: const EdgeInsets.all(AppConstants.spacingMd),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return Container(
+          padding: const EdgeInsets.all(AppConstants.spacingMd),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+            border: Border.all(color: AppColors.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(Icons.memory_outlined, size: 20, color: AppColors.primary),
-                  SizedBox(width: 8),
-                  Text(
-                    'Estado de Controladores PLC y Conectividad',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.onSurface,
-                      fontFamily: 'Inter',
-                    ),
+                  const Row(
+                    children: [
+                      Icon(Icons.memory_outlined, size: 20, color: AppColors.primary),
+                      SizedBox(width: 8),
+                      Text(
+                        'Estado de Controladores PLC',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                        fontFamily: 'Inter',
+                      ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isLoading)
+                        const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        IconButton(
+                          icon: const Icon(Icons.refresh, size: 18, color: AppColors.primary),
+                          tooltip: 'Recargar GraphQL',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: () => _dashboardController.fetchDashboardControl(),
+                        ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF059669).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(AppConstants.radiusFull),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.circle, size: 8, color: Color(0xFF059669)),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Online ${devices.length}/${devices.length}',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF059669).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.circle, size: 8, color: Color(0xFF059669)),
-                    SizedBox(width: 6),
-                    Text(
-                      'Online 4/4',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+              const SizedBox(height: 14),
+              const Divider(height: 1, color: AppColors.outlineVariant),
+              const SizedBox(height: 12),
+
+              if (isLoading && devices.isEmpty)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 36),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              else if (error != null && devices.isEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  alignment: Alignment.center,
+                  child: Column(
+                    children: [
+                      const Icon(Icons.error_outline, size: 36, color: AppColors.error),
+                      const SizedBox(height: 8),
+                      Text(
+                        error,
+                        style: const TextStyle(color: AppColors.error, fontSize: 13),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () => _dashboardController.fetchDashboardControl(),
+                        icon: const Icon(Icons.refresh, size: 16),
+                        label: const Text('Reintentar'),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                SizedBox(
+                  height: (devices.isEmpty ? 160.0 : (devices.length * 52.0 + 56.0)).clamp(180.0, 450.0),
+                  child: DataTable2(
+                    minWidth: 800,
+                    columnSpacing: 16,
+                    horizontalMargin: 12,
+                    headingRowColor: WidgetStateProperty.all(AppColors.surfaceContainerLow),
+                    empty: const Center(
+                      child: Text(
+                        'No hay dispositivos PLC registrados en GraphQL',
+                        style: TextStyle(color: AppColors.onSurfaceVariant),
+                      ),
                     ),
-                  ],
+                    columns: const [
+                      DataColumn2(
+                        label: Text('Tipo', style: TextStyle(fontWeight: FontWeight.bold)),
+                        size: ColumnSize.S,
+                      ),
+                      DataColumn2(
+                        label: Text('Dispositivo', style: TextStyle(fontWeight: FontWeight.bold)),
+                        size: ColumnSize.L,
+                      ),
+                      DataColumn2(
+                        label: Text('Ubicación', style: TextStyle(fontWeight: FontWeight.bold)),
+                        size: ColumnSize.M,
+                      ),
+                      DataColumn2(
+                        label: Text('Estado', style: TextStyle(fontWeight: FontWeight.bold)),
+                        size: ColumnSize.S,
+                      ),
+                      DataColumn2(
+                        label: Text('Última Señal', style: TextStyle(fontWeight: FontWeight.bold)),
+                        size: ColumnSize.M,
+                      ),
+                    ],
+                    rows: devices.map((d) {
+                      final statusColor = (d['statusColor'] as Color?) ?? const Color(0xFF059669);
+                      final name = d['name'] as String? ?? 'PLC';
+                      final type = d['type'] as String? ?? '-';
+                      final location = d['location'] as String? ?? '-';
+                      final status = d['status'] as String? ?? 'Activo';
+                      final lastPing = d['lastPing'] as String? ?? '-';
+
+                      return DataRow(
+                        cells: [
+                          DataCell(_buildCategoryBadge(type)),
+                          DataCell(Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.developer_board_outlined, size: 16, color: AppColors.primary),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  name,
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          )),
+                          DataCell(Text(location)),
+                          DataCell(Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                            ),
+                            child: Text(
+                              status,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: statusColor,
+                              ),
+                            ),
+                          )),
+                          DataCell(Text(
+                            lastPing,
+                            style: const TextStyle(color: AppColors.onSurfaceVariant),
+                          )),
+                        ],
+                      );
+                    }).toList(),
+                  ),
                 ),
-              ),
             ],
           ),
-          const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.outlineVariant),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              headingRowColor: WidgetStateProperty.all(AppColors.surfaceContainerLow),
-              columns: const [
-                DataColumn(label: Text('Dispositivo PLC', style: TextStyle(fontWeight: FontWeight.bold))),
-                DataColumn(label: Text('Tipo', style: TextStyle(fontWeight: FontWeight.bold))),
-                DataColumn(label: Text('Ubicación', style: TextStyle(fontWeight: FontWeight.bold))),
-                DataColumn(label: Text('Estado', style: TextStyle(fontWeight: FontWeight.bold))),
-                DataColumn(label: Text('Última Señal', style: TextStyle(fontWeight: FontWeight.bold))),
-              ],
-              rows: devices.map((d) {
-                final statusColor = d['statusColor'] as Color;
-                return DataRow(
-                  cells: [
-                    DataCell(Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.developer_board_outlined, size: 16, color: AppColors.primary),
-                        const SizedBox(width: 8),
-                        Text(
-                          d['name'] as String,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    )),
-                    DataCell(Text(d['type'] as String)),
-                    DataCell(Text(d['location'] as String)),
-                    DataCell(Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                      ),
-                      child: Text(
-                        d['status'] as String,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: statusColor,
-                        ),
-                      ),
-                    )),
-                    DataCell(Text(d['lastPing'] as String, style: const TextStyle(color: AppColors.onSurfaceVariant))),
-                  ],
-                );
-              }).toList(),
+        );
+      },
+    );
+  }
+
+  Widget _buildCategoryBadge(String tipo) {
+    Color badgeColor;
+    String label;
+    IconData icon;
+    switch (tipo.toLowerCase()) {
+      case 'barco':
+        badgeColor = const Color(0xFF0284C7);
+        label = 'Barco';
+        icon = Icons.directions_boat_outlined;
+        break;
+      case 'industria':
+        badgeColor = const Color(0xFFD97706);
+        label = 'Industria';
+        icon = Icons.factory_outlined;
+        break;
+      case 'camaronera':
+        badgeColor = const Color(0xFF059669);
+        label = 'Camaronera';
+        icon = Icons.water_outlined;
+        break;
+      default:
+        badgeColor = AppColors.primary;
+        label = 'Otro';
+        icon = Icons.category_outlined;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: badgeColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: badgeColor),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: badgeColor,
             ),
           ),
         ],

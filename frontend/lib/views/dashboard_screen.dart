@@ -126,7 +126,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         icon: Icons.dashboard_outlined,
         activeIcon: Icons.dashboard,
         widget: DashboardOverviewPage(onAddUserPressed: _navigateToAddUser),
-        allowedRoles: const ['basico', 'administrador'],
+        allowedRoles: const ['administrador'],
       ),
       _DashboardMenuItem(
         label: 'Resúmen',
