@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CsvIntegrationService.csproj" />
+  <Project Path="..\EndpointPrueba\EndpointPrueba.csproj" />
+</Solution>

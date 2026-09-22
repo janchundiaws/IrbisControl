@@ -1,0 +1,13 @@
+{
+  "Integracion": {
+    "RutaArchivo": "",
+    "RutaEntrada": "C:\\Cursos\\Integracion\\Entrada",
+    "RutaSalida": "C:\\Cursos\\Integracion\\Salida",
+    "ApiUrl": "https://api.irbiscontrol.app/registros",
+    "Token": "",
+    "IntervaloMinutos": 1,
+    "MaxRetries": 3,
+    "RetryDelaySeconds": 5,
+    "RequestTimeoutSeconds": 30
+  }
+}
