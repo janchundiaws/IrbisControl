@@ -16,6 +16,7 @@ class DashboardController extends ChangeNotifier {
   Map<String, dynamic>? _kpis;
   List<Map<String, dynamic>> _distribucion = [];
   List<Map<String, dynamic>> _registrosPorMes = [];
+  bool _isHandlingUnauthorized = false;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -24,12 +25,34 @@ class DashboardController extends ChangeNotifier {
   List<Map<String, dynamic>> get distribucion => _distribucion;
   List<Map<String, dynamic>> get registrosPorMes => _registrosPorMes;
 
+  // Manejo centralizado de sesión expirada o no autorizada (401)
+  Future<void> handleUnauthorized({String? message}) async {
+    if (_isHandlingUnauthorized) return;
+    _isHandlingUnauthorized = true;
+
+    try {
+      _devices = [];
+      _kpis = null;
+      _distribucion = [];
+      _registrosPorMes = [];
+      _errorMessage = null;
+      await AuthController().handleUnauthorized(message: message);
+    } finally {
+      // Breve margen antes de permitir otro manejo para evitar duplicados concurrentes
+      Future.delayed(const Duration(seconds: 1), () {
+        _isHandlingUnauthorized = false;
+      });
+    }
+  }
+
   /// Consulta el endpoint de GraphQL con el query de dashboardControl
   Future<void> fetchDashboardControl({
     String? desde = "",
     String? hasta = "",
     String? tipo = "",
   }) async {
+    if (_isHandlingUnauthorized) return;
+
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -70,6 +93,11 @@ query {
 ''';
     try {
       final token = AuthController().token;
+      if (token == null || token.trim().isEmpty) {
+        await handleUnauthorized();
+        return;
+      }
+
       final response = await _client.post(
         Uri.parse('${AppConstants.baseUrl}/api/graphql'),
         headers: {
@@ -122,18 +150,45 @@ query {
             }
           }
         } else if (decoded is Map && decoded.containsKey('errors')) {
-          _errorMessage = (decoded['errors'] as List)
+          final errors = decoded['errors'] as List;
+          final errorMsg = errors
               .map((e) => e['message']?.toString() ?? 'Error desconocido')
               .join(', ');
+
+          final lower = errorMsg.toLowerCase();
+          final isUnauthorized = lower.contains('token') ||
+              lower.contains('unauthorized') ||
+              lower.contains('expirad') ||
+              lower.contains('expired') ||
+              lower.contains('no autenticado') ||
+              lower.contains('autenticación') ||
+              lower.contains('signature') ||
+              lower.contains('401');
+
+          if (isUnauthorized) {
+            await handleUnauthorized(
+              message: 'Tu sesión ha expirado o no es válida. Inicia sesión nuevamente.',
+            );
+            return;
+          }
+
+          _errorMessage = errorMsg;
         }
+      } else if (response.statusCode == 401 || response.statusCode == 403) {
+        await handleUnauthorized();
+        return;
       } else {
         _errorMessage = 'Error ${response.statusCode}: ${response.reasonPhrase}';
       }
     } catch (e) {
-      _errorMessage = 'Error al consultar GraphQL: $e';
+      if (!_isHandlingUnauthorized) {
+        _errorMessage = 'Error al consultar GraphQL: $e';
+      }
     } finally {
       _isLoading = false;
-      notifyListeners();
+      if (!_isHandlingUnauthorized) {
+        notifyListeners();
+      }
     }
   }
 }

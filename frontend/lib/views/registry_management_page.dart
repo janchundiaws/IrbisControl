@@ -1715,11 +1715,6 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
           ],
 
           // Tabla de Registros del Usuario
-          const Text(
-            'Registros Recientes del Sistema',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primary),
-          ),
-          const SizedBox(height: 4),
           const Divider(color: AppColors.outlineVariant),
           const SizedBox(height: 12),
 

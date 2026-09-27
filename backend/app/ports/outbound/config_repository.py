@@ -4,7 +4,7 @@ from app.domain.models import Configuracion
 
 class ConfigRepository(ABC):
     @abstractmethod
-    async def get_by_user_id(self, user_id: str) -> Optional[Configuracion]:
+    async def get_config(self) -> Optional[Configuracion]:
         pass
 
     @abstractmethod

@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Union
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict
 
@@ -50,10 +50,10 @@ class Registro(BaseModel):
 
 class Configuracion(BaseModel):
     id: Optional[str] = None
-    usuario_id: str
     reporte_1: Dict[str, Any] = Field(default_factory=dict)
     reporte_2: Dict[str, Any] = Field(default_factory=dict)
     reporte_3: Dict[str, Any] = Field(default_factory=dict)
+    cantidad_horas: Union[int, float] = 0
 
 # Reglas del Dominio para campos mínimos requeridos según el tipo de registro
 REQUIRED_FIELDS_BY_TYPE = {

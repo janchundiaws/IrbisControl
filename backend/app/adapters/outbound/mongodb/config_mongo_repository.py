@@ -11,10 +11,11 @@ class ConfigMongoRepository(ConfigRepository):
 
     def _to_entity(self, doc: dict) -> Configuracion:
         doc_id = str(doc.pop("_id"))
+        doc.pop("usuario_id", None)
         return Configuracion(id=doc_id, **doc)
 
-    async def get_by_user_id(self, user_id: str) -> Optional[Configuracion]:
-        doc = await self.collection.find_one({"usuario_id": user_id})
+    async def get_config(self) -> Optional[Configuracion]:
+        doc = await self.collection.find_one()
         return self._to_entity(doc) if doc else None
 
     async def create(self, config: Configuracion) -> Configuracion:

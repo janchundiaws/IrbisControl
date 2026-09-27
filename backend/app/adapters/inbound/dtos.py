@@ -1,4 +1,4 @@
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Union
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict, model_validator
 from app.domain.models import UserRole, TipoEnum
@@ -58,13 +58,14 @@ class ConfiguracionUpdateDTO(BaseModel):
     reporte_1: Optional[Dict[str, Any]] = None
     reporte_2: Optional[Dict[str, Any]] = None
     reporte_3: Optional[Dict[str, Any]] = None
+    cantidad_horas: Optional[Union[int, float]] = None
 
 class ConfiguracionResponseDTO(BaseModel):
     id: str
-    usuario_id: str
     reporte_1: Dict[str, Any]
     reporte_2: Dict[str, Any]
     reporte_3: Dict[str, Any]
+    cantidad_horas: Union[int, float] = 0
 
     model_config = ConfigDict(from_attributes=True)
 

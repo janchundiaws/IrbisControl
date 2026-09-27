@@ -63,15 +63,35 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                   ],
                 ),
               ),
+              ListenableBuilder(
+                listenable: _dashboardController,
+                builder: (context, _) {
+                  final isLoading = _dashboardController.isLoading;
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isLoading)
+                        const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        IconButton(
+                          icon: const Icon(Icons.refresh, size: 18, color: AppColors.primary),
+                          tooltip: 'Recargar GraphQL',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: () => _dashboardController.fetchDashboardControl(),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ],
           ),
           const SizedBox(height: 20),
-          _buildChartsSection(context),
-          const SizedBox(height: 28),
-          // Sección inferior: Estado de Dispositivos PLC y Telemetría Reciente
-          _buildDeviceTelemetrySummary(),
-          const SizedBox(height: 32),
-                    // Metrics Bento Grid
+          // Metrics Bento Grid
           LayoutBuilder(
             builder: (context, constraints) {
               final isWide = constraints.maxWidth > 900;
@@ -79,7 +99,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
 
               final cards = [
                 _buildKpiCard(
-                  title: 'HORAS DE OPERACIÓN',
+                  title: 'ESTADO DE CONEXIÓN',
                   value: '164.2 hrs',
                   icon: Icons.timer_outlined,
                   color: AppColors.primary,
@@ -88,7 +108,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                   subtitle: 'vs período anterior',
                 ),
                 _buildKpiCard(
-                  title: 'EFICIENCIA GENERAL',
+                  title: 'ESTADO DE DISPOSITIVOS',
                   value: '96.8%',
                   icon: Icons.speed_outlined,
                   color: const Color(0xFF059669),
@@ -97,7 +117,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                   subtitle: 'rendimiento óptimo',
                 ),
                 _buildKpiCard(
-                  title: 'CONSUMO ENERGÉTICO',
+                  title: 'INDICE DE DESCONEXIÓN',
                   value: '14,850 kWh',
                   icon: Icons.bolt_outlined,
                   color: const Color(0xFFD97706),
@@ -119,7 +139,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
               if (isWide) {
                 return Row(
                   children: cards.map((c) => Expanded(child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: c,
                   ))).toList(),
                 );
@@ -153,6 +173,11 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
               }
             },
           ),
+          const SizedBox(height: 20),
+          _buildChartsSection(context),
+          const SizedBox(height: 28),
+          // Sección inferior: Estado de Dispositivos PLC y Telemetría Reciente
+          _buildDeviceTelemetrySummary(),
           const SizedBox(height: 28),
         ],
       ),
@@ -519,49 +544,11 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                       SizedBox(width: 8),
                       Text(
                         'Estado de Controladores PLC',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                        fontFamily: 'Inter',
-                      ),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (isLoading)
-                        const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      else
-                        IconButton(
-                          icon: const Icon(Icons.refresh, size: 18, color: AppColors.primary),
-                          tooltip: 'Recargar GraphQL',
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          onPressed: () => _dashboardController.fetchDashboardControl(),
-                        ),
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF059669).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.circle, size: 8, color: Color(0xFF059669)),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Online ${devices.length}/${devices.length}',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
-                            ),
-                          ],
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                          fontFamily: 'Inter',
                         ),
                       ),
                     ],

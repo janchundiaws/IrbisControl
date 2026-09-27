@@ -18,15 +18,15 @@ class ConfigController extends ChangeNotifier {
   bool get isLoading => _isLoading;
   ConfigModel? get currentConfig => _currentConfig;
 
-  // Obtiene la configuración de reportes de un usuario específico
-  Future<ApiResponse> getConfig(String usuarioId) async {
+  // Obtiene la configuración de reportes
+  Future<ApiResponse> getConfig([String? usuarioId]) async {
     _isLoading = true;
     notifyListeners();
     
     final token = AuthController().token;
     try {
       final response = await _client.get(
-        Uri.parse('${AppConstants.baseUrl}/configuracion/$usuarioId'),
+        Uri.parse('${AppConstants.baseUrl}/configuracion'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
@@ -52,12 +52,12 @@ class ConfigController extends ChangeNotifier {
     }
   }
 
-  // Actualiza la configuración de reportes de un usuario específico
-  Future<ApiResponse> updateConfig(
-    String usuarioId, {
+  // Actualiza la configuración de reportes
+  Future<ApiResponse> updateConfig({
     Map<String, dynamic>? reporte1,
     Map<String, dynamic>? reporte2,
     Map<String, dynamic>? reporte3,
+    num? cantidadHoras,
   }) async {
     _isLoading = true;
     notifyListeners();
@@ -65,7 +65,7 @@ class ConfigController extends ChangeNotifier {
     final token = AuthController().token;
     try {
       final response = await _client.put(
-        Uri.parse('${AppConstants.baseUrl}/configuracion/$usuarioId'),
+        Uri.parse('${AppConstants.baseUrl}/configuracion'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
@@ -74,6 +74,7 @@ class ConfigController extends ChangeNotifier {
           if (reporte1 != null) 'reporte_1': reporte1,
           if (reporte2 != null) 'reporte_2': reporte2,
           if (reporte3 != null) 'reporte_3': reporte3,
+          if (cantidadHoras != null) 'cantidad_horas': cantidadHoras,
         }),
       );
       
