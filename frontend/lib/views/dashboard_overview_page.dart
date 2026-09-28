@@ -92,85 +92,115 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
           ),
           const SizedBox(height: 20),
           // Metrics Bento Grid
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isWide = constraints.maxWidth > 900;
-              final isTablet = constraints.maxWidth > 600 && !isWide;
+          ListenableBuilder(
+            listenable: _dashboardController,
+            builder: (context, _) {
+              final conexion = _dashboardController.estadoConexion;
+              final dispositivos = _dashboardController.estadoDispositivos;
+              final desconexiones = _dashboardController.estadoDesconexion;
 
-              final cards = [
-                _buildKpiCard(
-                  title: 'ESTADO DE CONEXIÓN',
-                  value: '164.2 hrs',
-                  icon: Icons.timer_outlined,
-                  color: AppColors.primary,
-                  trend: '+8.4%',
-                  trendPositive: true,
-                  subtitle: 'vs período anterior',
-                ),
-                _buildKpiCard(
-                  title: 'ESTADO DE DISPOSITIVOS',
-                  value: '96.8%',
-                  icon: Icons.speed_outlined,
-                  color: const Color(0xFF059669),
-                  trend: '+1.2%',
-                  trendPositive: true,
-                  subtitle: 'rendimiento óptimo',
-                ),
-                _buildKpiCard(
-                  title: 'INDICE DE DESCONEXIÓN',
-                  value: '14,850 kWh',
-                  icon: Icons.bolt_outlined,
-                  color: const Color(0xFFD97706),
-                  trend: '-3.5%',
-                  trendPositive: true, // Reducción de consumo es positiva
-                  subtitle: 'ahorro activo',
-                ),
-                _buildKpiCard(
-                  title: 'ALERTAS / TELEMETRÍA',
-                  value: '512 eventos',
-                  icon: Icons.notifications_active_outlined,
-                  color: const Color(0xFF6366F1),
-                  trend: '0 críticas',
-                  trendPositive: true,
-                  subtitle: 'estabilidad 100%',
-                ),
-              ];
+              // 1. Estado de Conexión
+              final conexionActual = conexion?['actual']?.toString() ?? '80/80';
+              final conexionAnterior = conexion?['anterior']?.toString() ?? '78/80';
 
-              if (isWide) {
-                return Row(
-                  children: cards.map((c) => Expanded(child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: c,
-                  ))).toList(),
-                );
-              } else if (isTablet) {
-                return Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(child: cards[0]),
-                        const SizedBox(width: 12),
-                        Expanded(child: cards[1]),
-                      ],
+              // 2. Estado de Dispositivos
+              final buenEstado = dispositivos?['buenEstado']?.toString() ?? '70';
+              final totalDispositivos = dispositivos?['total']?.toString() ?? '80';
+              final malEstado = dispositivos?['malEstado']?.toString() ?? '2';
+              final requiereAtencion = dispositivos?['requiereAtencion']?.toString() ?? '8';
+
+              // 3. Estado de Desconexión
+              final firstDesconexion = desconexiones.isNotEmpty ? desconexiones.first : null;
+              final desconexionTipo = firstDesconexion?['tipo']?.toString() ?? 'Industria anchundia';
+              final desconexionPct = firstDesconexion?['porcentaje']?.toString() ?? '10%';
+
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth > 900;
+                  final isTablet = constraints.maxWidth > 600 && !isWide;
+
+                  final cards = [
+                    _buildKpiCard(
+                      title: 'ESTADO DE CONEXIÓN',
+                      value: conexionActual,
+                      icon: Icons.wifi_outlined,
+                      color: AppColors.primary,
+                      trend: 'Ant: $conexionAnterior',
+                      trendPositive: true,
+                      subtitle: 'vs período anterior',
                     ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(child: cards[2]),
-                        const SizedBox(width: 12),
-                        Expanded(child: cards[3]),
-                      ],
+                    _buildKpiCard(
+                      title: 'ESTADO DE DISPOSITIVOS',
+                      value: '$buenEstado / $totalDispositivos',
+                      icon: Icons.check_circle_outline,
+                      color: const Color(0xFF059669),
+                      trend: '$buenEstado óptimos',
+                      trendPositive: true,
+                      subtitle: 'de $totalDispositivos dispositivos',
                     ),
-                  ],
-                );
-              } else {
-                return Column(
-                  children: cards.map((c) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: c,
-                  )).toList(),
-                );
-              }
+                    _buildKpiCard(
+                      title: 'ESTADO DE DESCONEXIÓN',
+                      value: desconexionPct,
+                      icon: Icons.link_off_outlined,
+                      color: const Color(0xFFD97706),
+                      trend: desconexionTipo,
+                      trendPositive: false,
+                      subtitle: 'mayor afectación',
+                    ),
+                    _buildKpiCard(
+                      title: 'ALERTAS / TELEMETRÍA',
+                      value: '$requiereAtencion en atención',
+                      icon: Icons.notifications_active_outlined,
+                      color: const Color(0xFF6366F1),
+                      trend: '$malEstado críticos',
+                      trendPositive: malEstado == '0',
+                      subtitle: 'estabilidad del sistema',
+                    ),
+                  ];
+
+                  if (isWide) {
+                    return Row(
+                      children: cards
+                          .map((c) => Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                                  child: c,
+                                ),
+                              ))
+                          .toList(),
+                    );
+                  } else if (isTablet) {
+                    return Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: cards[0]),
+                            const SizedBox(width: 12),
+                            Expanded(child: cards[1]),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(child: cards[2]),
+                            const SizedBox(width: 12),
+                            Expanded(child: cards[3]),
+                          ],
+                        ),
+                      ],
+                    );
+                  } else {
+                    return Column(
+                      children: cards
+                          .map((c) => Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: c,
+                              ))
+                          .toList(),
+                    );
+                  }
+                },
+              );
             },
           ),
           const SizedBox(height: 20),

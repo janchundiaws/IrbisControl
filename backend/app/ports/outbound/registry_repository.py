@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import Optional
-from app.domain.models import Registro
+from app.domain.models import Registro, EnvioRegistro
 
 class RegistryRepository(ABC):
     @abstractmethod
@@ -25,4 +25,8 @@ class RegistryRepository(ABC):
 
     @abstractmethod
     async def delete_by_ids(self, ids: list[str]) -> int:
+        pass
+
+    @abstractmethod
+    async def create_envio(self, envio: EnvioRegistro) -> EnvioRegistro:
         pass

@@ -145,18 +145,92 @@ class ResumenPLCType:
             ultima_senal_raw=fecha,
         )
 
+@strawberry.type(name="EstadoConexion", description="Estado de conexión de dispositivos")
+class EstadoConexionType:
+    actual: str
+    anterior: str
+
+    @classmethod
+    def from_domain(cls, entity) -> Optional["EstadoConexionType"]:
+        if entity is None:
+            return None
+        return cls(
+            actual=getattr(entity, "actual", "") if hasattr(entity, "actual") else str(entity.get("actual", "")),
+            anterior=getattr(entity, "anterior", "") if hasattr(entity, "anterior") else str(entity.get("anterior", ""))
+        )
+
+@strawberry.type(name="EstadoDispositivos", description="Estado general de los dispositivos")
+class EstadoDispositivosType:
+    buen_estado: str = strawberry.field(name="buenEstado")
+    buen_estado_raw: Optional[str] = strawberry.field(name="buen_estado", default=None)
+    mal_estado: str = strawberry.field(name="malEstado")
+    mal_estado_raw: Optional[str] = strawberry.field(name="mal_estado", default=None)
+    requiere_atencion: str = strawberry.field(name="requiereAtencion")
+    requiere_atencion_raw: Optional[str] = strawberry.field(name="requiere_atencion", default=None)
+    total: str = strawberry.field(name="total")
+
+    @classmethod
+    def from_domain(cls, entity) -> Optional["EstadoDispositivosType"]:
+        if entity is None:
+            return None
+        buen = getattr(entity, "buenEstado", None) or (entity.get("buenEstado") if isinstance(entity, dict) else "")
+        mal = getattr(entity, "malEstado", None) or (entity.get("malEstado") if isinstance(entity, dict) else "")
+        req = getattr(entity, "requiereAtencion", None) or (entity.get("requiereAtencion") if isinstance(entity, dict) else "")
+        tot = getattr(entity, "total", None) or (entity.get("total") if isinstance(entity, dict) else "")
+        return cls(
+            buen_estado=str(buen),
+            buen_estado_raw=str(buen),
+            mal_estado=str(mal),
+            mal_estado_raw=str(mal),
+            requiere_atencion=str(req),
+            requiere_atencion_raw=str(req),
+            total=str(tot)
+        )
+
+@strawberry.type(name="EstadoDesconexion", description="Porcentaje de desconexión por tipo")
+class EstadoDesconexionType:
+    tipo: str
+    porcentaje: str
+
+    @classmethod
+    def from_domain(cls, entity) -> Optional["EstadoDesconexionType"]:
+        if entity is None:
+            return None
+        return cls(
+            tipo=getattr(entity, "tipo", "") if hasattr(entity, "tipo") else str(entity.get("tipo", "")),
+            porcentaje=getattr(entity, "porcentaje", "") if hasattr(entity, "porcentaje") else str(entity.get("porcentaje", ""))
+        )
+
 @strawberry.type(name="DashboardControl", description="Dashboard integral de IrbisControl para Barcos, Industria y Camaroneras")
 class DashboardControlType:
     kpis: KpisOperativosType
     registros_por_mes: List[RegistroPorMesType]
     distribucion_por_tipo: List[DistribucionPorTipoType]
     plcs: List[ResumenPLCType]
+    estado_conexion: Optional[EstadoConexionType] = strawberry.field(name="estado_conexion", default=None)
+    estado_conexion_camel: Optional[EstadoConexionType] = strawberry.field(name="estadoConexion", default=None)
+    estado_dispositivos: Optional[EstadoDispositivosType] = strawberry.field(name="estado_dispositivos", default=None)
+    estado_dispositivos_camel: Optional[EstadoDispositivosType] = strawberry.field(name="estadoDispositivos", default=None)
+    estado_desconexion: Optional[List[EstadoDesconexionType]] = strawberry.field(name="estado_desconexion", default=None)
+    estado_desconexion_camel: Optional[List[EstadoDesconexionType]] = strawberry.field(name="estadoDesconexion", default=None)
 
     @classmethod
     def from_domain(cls, entity) -> "DashboardControlType":
+        ec = EstadoConexionType.from_domain(getattr(entity, "estado_conexion", None))
+        ed = EstadoDispositivosType.from_domain(getattr(entity, "estado_dispositivos", None))
+        edes_raw = getattr(entity, "estado_desconexion", []) or []
+        edes = [EstadoDesconexionType.from_domain(item) for item in edes_raw]
+
         return cls(
             kpis=KpisOperativosType.from_domain(entity.kpis),
             registros_por_mes=[RegistroPorMesType.from_domain(item) for item in entity.registros_por_mes],
             distribucion_por_tipo=[DistribucionPorTipoType.from_domain(item) for item in entity.distribucion_por_tipo],
-            plcs=[ResumenPLCType.from_domain(item) for item in entity.plcs]
+            plcs=[ResumenPLCType.from_domain(item) for item in entity.plcs],
+            estado_conexion=ec,
+            estado_conexion_camel=ec,
+            estado_dispositivos=ed,
+            estado_dispositivos_camel=ed,
+            estado_desconexion=edes,
+            estado_desconexion_camel=edes,
         )
+

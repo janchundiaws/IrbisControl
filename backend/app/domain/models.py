@@ -48,6 +48,13 @@ class Registro(BaseModel):
     plc: Optional[Dict[str, Any]] = Field(default=None, exclude=True)
     #usuario_id: Optional[str] = None
 
+class EnvioRegistro(BaseModel):
+    id: Optional[str] = None
+    fecha_envio: Union[datetime, str]
+    cantidad_registros: int
+    fecha_creacion: Optional[datetime] = None
+    plc_id: str
+
 class Configuracion(BaseModel):
     id: Optional[str] = None
     reporte_1: Dict[str, Any] = Field(default_factory=dict)
@@ -112,8 +119,27 @@ class ResumenPLC(BaseModel):
     fecha_registro: Optional[str] = None
     ultima_senal: Optional[str] = None
 
+class EstadoConexion(BaseModel):
+    actual:str
+    anterior:str
+
+class EstadoDispositivos(BaseModel):
+    buenEstado:str
+    malEstado:str
+    requiereAtencion:str
+    total:str
+
+class EstadoDesconexion(BaseModel):
+    tipo:str
+    porcentaje:str
+
 class DashboardControl(BaseModel):
     kpis: KpisOperativos
     registros_por_mes: List[RegistroPorMes] = Field(default_factory=list)
     distribucion_por_tipo: List[DistribucionPorTipo] = Field(default_factory=list)
     plcs: List[ResumenPLC] = Field(default_factory=list)
+    estado_conexion: EstadoConexion
+    estado_dispositivos: EstadoDispositivos
+    estado_desconexion: List[EstadoDesconexion] = Field(default_factory=list)
+
+    

@@ -1,11 +1,14 @@
 from typing import Dict, Any, List, Union, Optional
 from datetime import datetime, timezone
-from app.domain.models import Registro
+from zoneinfo import ZoneInfo
+from app.domain.models import Registro, EnvioRegistro
 from app.ports.outbound.registry_repository import RegistryRepository
 from app.ports.outbound.plc_repository import PLCRepository
 from app.ports.outbound.type_repository import TypeRepository
 from app.ports.outbound.user_repository import UserRepository
 from app.domain.exceptions import RegistryNotFoundError, ValidationError, PLCNotFoundError, UserNotFoundError
+
+ECUADOR_TZ = ZoneInfo("America/Guayaquil")
 
 class RegistryUseCase:
     def __init__(
@@ -31,8 +34,8 @@ class RegistryUseCase:
         if not plc:
             raise PLCNotFoundError(f"El PLC con id '{plc_id}' no existe.")
 
-        # Forzar fecha del servidor y normalizar campo plc_id
-        fecha_actual = datetime.now(timezone.utc)
+        # Forzar fecha del servidor en zona horaria de Ecuador y normalizar campo plc_id
+        fecha_actual = datetime.now(ECUADOR_TZ)
         data.pop("fecha_registro", None)
 
         new_registry = Registro(
@@ -51,6 +54,40 @@ class RegistryUseCase:
             registry = await self.create_registry(data)
             created_registries.append(registry)
         return created_registries
+
+    async def record_envio(
+        self,
+        plc_id: str,
+        cantidad_registros: int,
+        fecha_envio: Optional[Union[datetime, str]] = None
+    ) -> EnvioRegistro:
+        fecha_creacion = datetime.now(ECUADOR_TZ)
+        if fecha_envio is None:
+            fecha_envio_final = fecha_creacion
+        elif isinstance(fecha_envio, datetime):
+            fecha_envio_final = fecha_envio.astimezone(ECUADOR_TZ) if fecha_envio.tzinfo else fecha_envio.replace(tzinfo=ECUADOR_TZ)
+        elif isinstance(fecha_envio, str):
+            val_clean = fecha_envio.strip()
+            try:
+                dt_p = datetime.fromisoformat(val_clean.replace("Z", "+00:00"))
+                if dt_p.tzinfo is None:
+                    dt_p = dt_p.replace(tzinfo=ECUADOR_TZ)
+                fecha_envio_final = dt_p.astimezone(ECUADOR_TZ)
+            except Exception:
+                try:
+                    fecha_envio_final = datetime.strptime(val_clean, "%Y-%m-%d %H:%M:%S").replace(tzinfo=ECUADOR_TZ)
+                except Exception:
+                    fecha_envio_final = val_clean
+        else:
+            fecha_envio_final = fecha_creacion
+
+        envio = EnvioRegistro(
+            fecha_envio=fecha_envio_final,
+            cantidad_registros=cantidad_registros,
+            fecha_creacion=fecha_creacion,
+            plc_id=plc_id
+        )
+        return await self.registry_repository.create_envio(envio)
 
     async def delete_registries_by_ids(self, ids: List[str]) -> int:
         return await self.registry_repository.delete_by_ids(ids)

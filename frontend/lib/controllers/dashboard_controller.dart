@@ -16,6 +16,9 @@ class DashboardController extends ChangeNotifier {
   Map<String, dynamic>? _kpis;
   List<Map<String, dynamic>> _distribucion = [];
   List<Map<String, dynamic>> _registrosPorMes = [];
+  Map<String, dynamic>? _estadoConexion;
+  Map<String, dynamic>? _estadoDispositivos;
+  List<Map<String, dynamic>> _estadoDesconexion = [];
   bool _isHandlingUnauthorized = false;
 
   bool get isLoading => _isLoading;
@@ -24,6 +27,9 @@ class DashboardController extends ChangeNotifier {
   Map<String, dynamic>? get kpis => _kpis;
   List<Map<String, dynamic>> get distribucion => _distribucion;
   List<Map<String, dynamic>> get registrosPorMes => _registrosPorMes;
+  Map<String, dynamic>? get estadoConexion => _estadoConexion;
+  Map<String, dynamic>? get estadoDispositivos => _estadoDispositivos;
+  List<Map<String, dynamic>> get estadoDesconexion => _estadoDesconexion;
 
   // Manejo centralizado de sesión expirada o no autorizada (401)
   Future<void> handleUnauthorized({String? message}) async {
@@ -35,6 +41,9 @@ class DashboardController extends ChangeNotifier {
       _kpis = null;
       _distribucion = [];
       _registrosPorMes = [];
+      _estadoConexion = null;
+      _estadoDispositivos = null;
+      _estadoDesconexion = [];
       _errorMessage = null;
       await AuthController().handleUnauthorized(message: message);
     } finally {
@@ -88,6 +97,20 @@ query {
       totalRegistros
       fechaRegistro
     }
+    estado_conexion{
+      actual
+      anterior
+    }
+    estado_dispositivos{
+      buenEstado
+      malEstado
+      requiereAtencion
+      total
+    }
+    estado_desconexion{
+      tipo
+      porcentaje
+    }
   }
 }
 ''';
@@ -115,6 +138,12 @@ query {
           final dash = data['dashboardControl'] as Map<String, dynamic>?;
           if (dash != null) {
             _kpis = dash['kpis'] as Map<String, dynamic>?;
+            _estadoConexion = (dash['estado_conexion'] ?? dash['estadoConexion']) as Map<String, dynamic>?;
+            _estadoDispositivos = (dash['estado_dispositivos'] ?? dash['estadoDispositivos']) as Map<String, dynamic>?;
+            _estadoDesconexion = ((dash['estado_desconexion'] ?? dash['estadoDesconexion']) as List?)
+                    ?.map((e) => Map<String, dynamic>.from(e as Map))
+                    .toList() ??
+                [];
             _distribucion = (dash['distribucionPorTipo'] as List?)
                     ?.map((e) => Map<String, dynamic>.from(e as Map))
                     .toList() ??

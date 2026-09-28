@@ -23,6 +23,27 @@ async def create_registry(
         response_data.append(reg_dict)
     mensaje = f"{len(created_list)} registros creados con éxito"
 
+    if created_list:
+        raw_fecha_envio = None
+        if isinstance(data, dict):
+            raw_fecha_envio = data.get("fecha_envio")
+        elif isinstance(data, list):
+            for item in data:
+                if isinstance(item, dict) and item.get("fecha_envio"):
+                    raw_fecha_envio = item.get("fecha_envio")
+                    break
+
+        plc_counts: Dict[str, int] = {}
+        for reg in created_list:
+            plc_counts[reg.plc_id] = plc_counts.get(reg.plc_id, 0) + 1
+
+        for p_id, count in plc_counts.items():
+            await registry_usecase.record_envio(
+                plc_id=p_id,
+                cantidad_registros=count,
+                fecha_envio=raw_fecha_envio
+            )
+
     return ApiResponse(
         success=True,
         codigo=status.HTTP_201_CREATED,

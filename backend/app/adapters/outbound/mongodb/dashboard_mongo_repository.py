@@ -1,11 +1,15 @@
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from typing import Optional, List, Dict, Any
 from app.domain.models import (
     DashboardVentas, KpisVentas, VentaPorMes, VentaPorCategoria, DashboardOperativo,
-    DashboardControl, KpisOperativos, RegistroPorMes, DistribucionPorTipo, ResumenPLC
+    DashboardControl, KpisOperativos, RegistroPorMes, DistribucionPorTipo, ResumenPLC, 
+    EstadoConexion, EstadoDispositivos, EstadoDesconexion
 )
 from app.ports.outbound.dashboard_repository import DashboardRepository
 from app.adapters.outbound.mongodb.connection import MongoDBConnection
+
+ECUADOR_TZ = ZoneInfo("America/Guayaquil")
 
 class DashboardMongoRepository(DashboardRepository):
     @property
@@ -125,27 +129,51 @@ class DashboardMongoRepository(DashboardRepository):
         meses_conteo: Dict[str, int] = {}
         registros_por_plc: Dict[str, int] = {}
         ultima_senal_por_plc: Dict[str, str] = {}
+        ultima_fecha_por_plc: Dict[str, datetime] = {}
 
         for r in registries_docs:
             f_reg = r.get("fecha_registro")
-            f_reg_str = None
+            f_reg_dt: Optional[datetime] = None
+            f_reg_str: Optional[str] = None
+            m_str = "2026-01"
+
             if isinstance(f_reg, datetime):
-                m_str = f_reg.strftime("%Y-%m")
-                f_reg_str = f_reg.strftime("%Y-%m-%d %H:%M:%S")
-            elif isinstance(f_reg, str) and len(f_reg) >= 7:
-                m_str = f_reg[:7]
-                f_reg_str = f_reg
+                # PyMongo devuelve datetime ingenuo (naive) en UTC. Normalizamos a UTC y convertimos a la zona horaria de Ecuador.
+                f_reg_utc = f_reg.replace(tzinfo=timezone.utc) if f_reg.tzinfo is None else f_reg
+                f_reg_local = f_reg_utc.astimezone(ECUADOR_TZ)
+                f_reg_dt = f_reg_local
+                f_reg_str = f_reg_local.strftime("%Y-%m-%d %H:%M:%S")
+                m_str = f_reg_local.strftime("%Y-%m")
+            elif isinstance(f_reg, str) and f_reg.strip():
+                f_str_clean = f_reg.strip()
+                try:
+                    dt_parsed = datetime.fromisoformat(f_str_clean.replace("Z", "+00:00"))
+                    if dt_parsed.tzinfo is None:
+                        dt_parsed = dt_parsed.replace(tzinfo=timezone.utc)
+                    dt_local = dt_parsed.astimezone(ECUADOR_TZ)
+                    f_reg_dt = dt_local
+                    f_reg_str = dt_local.strftime("%Y-%m-%d %H:%M:%S")
+                    m_str = dt_local.strftime("%Y-%m")
+                except Exception:
+                    f_reg_str = f_str_clean
+                    m_str = f_str_clean[:7] if len(f_str_clean) >= 7 else "2026-01"
             else:
-                m_str = "2026-01"
                 f_reg_str = str(f_reg) if f_reg else None
+
             meses_conteo[m_str] = meses_conteo.get(m_str, 0) + 1
 
             r_plc_id = str(r.get("plc_id", ""))
             registros_por_plc[r_plc_id] = registros_por_plc.get(r_plc_id, 0) + 1
             if r_plc_id and f_reg_str:
-                curr = ultima_senal_por_plc.get(r_plc_id)
-                if not curr or f_reg_str > curr:
-                    ultima_senal_por_plc[r_plc_id] = f_reg_str
+                curr_dt = ultima_fecha_por_plc.get(r_plc_id)
+                if f_reg_dt is not None:
+                    if curr_dt is None or f_reg_dt > curr_dt:
+                        ultima_fecha_por_plc[r_plc_id] = f_reg_dt
+                        ultima_senal_por_plc[r_plc_id] = f_reg_str
+                else:
+                    curr_str = ultima_senal_por_plc.get(r_plc_id)
+                    if not curr_str or f_reg_str > curr_str:
+                        ultima_senal_por_plc[r_plc_id] = f_reg_str
 
             horas_op += float(r.get("horas_operacion", r.get("horas", 1.5)))
             consumo_total += float(r.get("consumo_kwh", r.get("consumo", 125.0)))
@@ -162,7 +190,17 @@ class DashboardMongoRepository(DashboardRepository):
                     if last_doc and last_doc.get("fecha_registro"):
                         lf = last_doc["fecha_registro"]
                         if isinstance(lf, datetime):
-                            ult_senal = lf.strftime("%Y-%m-%d %H:%M:%S")
+                            lf_utc = lf.replace(tzinfo=timezone.utc) if lf.tzinfo is None else lf
+                            ult_senal = lf_utc.astimezone(ECUADOR_TZ).strftime("%Y-%m-%d %H:%M:%S")
+                        elif isinstance(lf, str) and lf.strip():
+                            lf_clean = lf.strip()
+                            try:
+                                dt_parsed = datetime.fromisoformat(lf_clean.replace("Z", "+00:00"))
+                                if dt_parsed.tzinfo is None:
+                                    dt_parsed = dt_parsed.replace(tzinfo=timezone.utc)
+                                ult_senal = dt_parsed.astimezone(ECUADOR_TZ).strftime("%Y-%m-%d %H:%M:%S")
+                            except Exception:
+                                ult_senal = lf_clean
                         else:
                             ult_senal = str(lf)
                 except Exception:
@@ -208,7 +246,23 @@ class DashboardMongoRepository(DashboardRepository):
             kpis=kpis,
             registros_por_mes=registros_por_mes,
             distribucion_por_tipo=distribucion,
-            plcs=resumen_plcs
+            plcs=resumen_plcs,
+            estado_conexion=EstadoConexion(
+                actual="80/80",
+                anterior="78/80"
+            ),
+            estado_dispositivos=EstadoDispositivos(
+                buenEstado="70",
+                malEstado="2",
+                requiereAtencion="8",
+                total="80"
+            ),
+            estado_desconexion=[
+                EstadoDesconexion(
+                    tipo="Industria anchundia",
+                    porcentaje="10%"
+                )
+            ]
         )
 
     def _generate_default_dashboard_control(
@@ -259,7 +313,23 @@ class DashboardMongoRepository(DashboardRepository):
             kpis=kpis,
             registros_por_mes=registros_por_mes,
             distribucion_por_tipo=distribucion,
-            plcs=plcs_muestra
+            plcs=plcs_muestra,
+            estado_conexion=EstadoConexion(
+                actual="80/80",
+                anterior="78/80"
+            ),
+            estado_dispositivos=EstadoDispositivos(
+                buenEstado="70",
+                malEstado="2",
+                requiereAtencion="8",
+                total="80"
+            ),
+            estado_desconexion=[
+                EstadoDesconexion(
+                    tipo="Industria anchundia",
+                    porcentaje="10%"
+                )
+            ]
         )
 
     async def get_dashboard_ventas(
@@ -340,9 +410,17 @@ class DashboardMongoRepository(DashboardRepository):
             # Obtener mes
             f_reg = doc.get("fecha_registro")
             if isinstance(f_reg, datetime):
-                mes_str = f_reg.strftime("%Y-%m")
+                f_reg_utc = f_reg.replace(tzinfo=timezone.utc) if f_reg.tzinfo is None else f_reg
+                mes_str = f_reg_utc.astimezone(ECUADOR_TZ).strftime("%Y-%m")
             elif isinstance(f_reg, str) and len(f_reg) >= 7:
-                mes_str = f_reg[:7]
+                f_str_clean = f_reg.strip()
+                try:
+                    dt_parsed = datetime.fromisoformat(f_str_clean.replace("Z", "+00:00"))
+                    if dt_parsed.tzinfo is None:
+                        dt_parsed = dt_parsed.replace(tzinfo=timezone.utc)
+                    mes_str = dt_parsed.astimezone(ECUADOR_TZ).strftime("%Y-%m")
+                except Exception:
+                    mes_str = f_str_clean[:7]
             else:
                 mes_str = "Sin fecha"
 

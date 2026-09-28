@@ -1,6 +1,6 @@
 from bson import ObjectId
 from typing import Optional
-from app.domain.models import Registro
+from app.domain.models import Registro, EnvioRegistro
 from app.ports.outbound.registry_repository import RegistryRepository
 from app.adapters.outbound.mongodb.connection import MongoDBConnection
 
@@ -8,6 +8,10 @@ class RegistryMongoRepository(RegistryRepository):
     @property
     def collection(self):
         return MongoDBConnection.get_db()["registries"]
+
+    @property
+    def envios_collection(self):
+        return MongoDBConnection.get_db()["EnviosRegistros"]
 
     def _to_entity(self, doc: dict) -> Registro:
         doc_id = str(doc.pop("_id"))
@@ -51,3 +55,10 @@ class RegistryMongoRepository(RegistryRepository):
             return 0
         result = await self.collection.delete_many({"_id": {"$in": object_ids}})
         return result.deleted_count
+
+    async def create_envio(self, envio: EnvioRegistro) -> EnvioRegistro:
+        envio_dict = envio.model_dump(exclude={"id"})
+        result = await self.envios_collection.insert_one(envio_dict)
+        envio.id = str(result.inserted_id)
+        return envio
+
