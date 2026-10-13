@@ -1,6 +1,6 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 from app.domain.models import (
     DashboardVentas, KpisVentas, VentaPorMes, VentaPorCategoria, DashboardOperativo,
     DashboardControl, KpisOperativos, RegistroPorMes, DistribucionPorTipo, ResumenPLC, 
@@ -27,6 +27,220 @@ class DashboardMongoRepository(DashboardRepository):
     @property
     def types_collection(self):
         return self.db["types"]
+
+    @property
+    def envios_collection(self):
+        return self.db["EnviosRegistros"]
+
+    @property
+    def config_collection(self):
+        return self.db["configurations"]
+
+    @staticmethod
+    def _parse_to_utc(val: Any) -> Optional[datetime]:
+        if not val:
+            return None
+        if isinstance(val, datetime):
+            if val.tzinfo is None:
+                return val.replace(tzinfo=timezone.utc)
+            return val.astimezone(timezone.utc)
+        if isinstance(val, str) and val.strip():
+            s = val.strip()
+            try:
+                dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                return dt.astimezone(timezone.utc)
+            except Exception:
+                pass
+            try:
+                dt = datetime.strptime(s, "%Y-%m-%d %H:%M:%S")
+                return dt.replace(tzinfo=ECUADOR_TZ).astimezone(timezone.utc)
+            except Exception:
+                pass
+        return None
+
+    async def _calculate_estados(
+        self,
+        target_plc_ids: List[str],
+        types_docs: Optional[List[Dict[str, Any]]] = None,
+        plcs_docs: Optional[List[Dict[str, Any]]] = None,
+        tipo_filtro: Optional[str] = None,
+        usuario_id: Optional[str] = None
+    ) -> Tuple[EstadoConexion, EstadoDispositivos, List[EstadoDesconexion]]:
+        total_plcs = len(target_plc_ids)
+        if total_plcs == 0:
+            return (
+                EstadoConexion(actual="0/0", anterior="0/0"),
+                EstadoDispositivos(buenEstado="0", malEstado="0", requiereAtencion="0", total="0"),
+                [EstadoDesconexion(tipo="N/A", porcentaje="0%")]
+            )
+
+        # 1. Obtener cantidad_horas de configuración
+        cantidad_horas = 0.0
+        try:
+            config_doc = await self.config_collection.find_one()
+            if config_doc:
+                val = config_doc.get("cantidad_horas", 0)
+                cantidad_horas = float(val) if val is not None else 0.0
+        except Exception:
+            cantidad_horas = 0.0
+
+        if cantidad_horas <= 0:
+            cantidad_horas = 24.0
+
+        # 2. Ventanas de tiempo (UTC)
+        now_utc = datetime.now(timezone.utc)
+        window_start_utc = now_utc - timedelta(hours=cantidad_horas)
+        prev_window_start_utc = now_utc - timedelta(hours=cantidad_horas * 2)
+
+        # 3. Filtrar en EnviosRegistros por los PLCs objetivo
+        from bson import ObjectId
+        plc_filter_values = list(target_plc_ids)
+        for pid in target_plc_ids:
+            if ObjectId.is_valid(pid):
+                plc_filter_values.append(ObjectId(pid))
+
+        plcs_con_envio_actual = set()
+        plcs_con_envio_anterior = set()
+        max_date_por_plc: Dict[str, datetime] = {}
+        envios_count_por_plc: Dict[str, int] = {}
+
+        try:
+            cursor = self.envios_collection.find(
+                {"plc_id": {"$in": plc_filter_values}}
+            ).sort("_id", -1)
+            envios_docs = await cursor.to_list(length=10000)
+        except Exception:
+            envios_docs = []
+
+        for doc in envios_docs:
+            doc_plc_id = str(doc.get("plc_id", ""))
+            if doc_plc_id not in target_plc_ids:
+                continue
+
+            dates = []
+            for f_key in ("fecha_creacion", "fecha_envio"):
+                val = doc.get(f_key)
+                parsed = self._parse_to_utc(val)
+                if parsed:
+                    dates.append(parsed)
+
+            if not dates:
+                continue
+
+            rec_dt = max(dates)
+
+            # Para EstadoConexion:
+            if rec_dt >= window_start_utc:
+                plcs_con_envio_actual.add(doc_plc_id)
+            elif prev_window_start_utc <= rec_dt < window_start_utc:
+                plcs_con_envio_anterior.add(doc_plc_id)
+
+            # Para EstadoDispositivos (última fecha registrada por PLC):
+            curr = max_date_por_plc.get(doc_plc_id)
+            if curr is None or rec_dt > curr:
+                max_date_por_plc[doc_plc_id] = rec_dt
+
+            # Para EstadoDesconexion (usando fecha_envio gestionada correctamente):
+            dt_envio = self._parse_to_utc(doc.get("fecha_envio")) or rec_dt
+            if dt_envio and dt_envio >= window_start_utc:
+                envios_count_por_plc[doc_plc_id] = envios_count_por_plc.get(doc_plc_id, 0) + 1
+
+        count_actual = len(plcs_con_envio_actual)
+        count_anterior = len(plcs_con_envio_anterior)
+
+        # Cálculo de EstadoDispositivos:
+        # 1. Buen estado: registros enviados desde el momento consultado (now - cantidad_horas)
+        window_buen_utc = window_start_utc
+        # 2. Requiere atención: no tienen registros de envíos 2 saltos atrás + cantidad_horas
+        window_atencion_utc = now_utc - timedelta(hours=cantidad_horas + 2 * cantidad_horas)
+        # 3. Mal estado: no han enviado 12 saltos atrás + cantidad_horas (o sin registros)
+        window_mal_utc = now_utc - timedelta(hours=cantidad_horas + 12 * cantidad_horas)
+
+        buen_estado_count = 0
+        mal_estado_count = 0
+        requiere_atencion_count = 0
+
+        for pid in target_plc_ids:
+            dt = max_date_por_plc.get(pid)
+            if dt is not None and dt >= window_buen_utc:
+                buen_estado_count += 1
+            elif dt is None or dt < window_mal_utc:
+                mal_estado_count += 1
+            else:
+                requiere_atencion_count += 1
+
+        estado_conexion = EstadoConexion(
+            actual=f"{count_actual}/{total_plcs}",
+            anterior=f"{count_anterior}/{total_plcs}"
+        )
+
+        estado_dispositivos = EstadoDispositivos(
+            buenEstado=str(buen_estado_count),
+            malEstado=str(mal_estado_count),
+            requiereAtencion=str(requiere_atencion_count),
+            total=str(total_plcs)
+        )
+
+        # Cálculo de EstadoDesconexion por cada Tipo del modelo Tipo:
+        target_types = types_docs or []
+        if usuario_id:
+            user_types = [t for t in target_types if str(t.get("usuario_id", "")) == str(usuario_id)]
+            if user_types:
+                target_types = user_types
+
+        if tipo_filtro:
+            filtered_types = [t for t in target_types if str(t.get("tipo", "")).lower() == tipo_filtro.lower()]
+            if filtered_types:
+                target_types = filtered_types
+
+        desconexion_items = []
+        for t in target_types:
+            t_id = str(t["_id"])
+            nombre_tipo = str(t.get("nombre") or t.get("tipo") or "Tipo")
+
+            # PLCs correspondientes a este Tipo
+            t_plcs = [str(p["_id"]) for p in (plcs_docs or []) if str(p.get("tipo_id", "")) == t_id]
+
+            # Conteo de EnvioRegistro para los PLCs de este Tipo en la ventana de cantidad_horas
+            count_envios_tipo = sum(envios_count_por_plc.get(pid, 0) for pid in t_plcs)
+
+            # Envíos esperados en función de cantidad_horas y cantidad de PLCs de este Tipo
+            envios_esperados = max(len(t_plcs), 1) * (cantidad_horas / 24.0)
+            if envios_esperados <= 0:
+                envios_esperados = 1.0
+
+            if count_envios_tipo == 0:
+                # Si no hay registros del tipo, el estado de desconexión es 100%
+                porcentaje = 100.0
+            elif count_envios_tipo < envios_esperados:
+                # En caso de que haya envíos pero debieron haber más, se calcula el porcentaje de desconexión
+                porcentaje = ((envios_esperados - count_envios_tipo) / envios_esperados) * 100.0
+            else:
+                # Se cumplieron o superaron todos los envíos esperados
+                porcentaje = 0.0
+
+            pct_val = round(porcentaje, 2)
+            pct_str = f"{int(pct_val)}%" if pct_val == int(pct_val) else f"{pct_val}%"
+
+            desconexion_items.append((pct_val, EstadoDesconexion(tipo=nombre_tipo, porcentaje=pct_str)))
+
+        # Ordenar de mayor a menor porcentaje (mayor afectación primero)
+        desconexion_items.sort(key=lambda x: x[0], reverse=True)
+        estado_desconexion = [item[1] for item in desconexion_items]
+
+        if not estado_desconexion:
+            estado_desconexion = [EstadoDesconexion(tipo="N/A", porcentaje="0%")]
+
+        return estado_conexion, estado_dispositivos, estado_desconexion
+
+    async def _calculate_estado_conexion(
+        self,
+        target_plc_ids: List[str]
+    ) -> EstadoConexion:
+        ec, _, _ = await self._calculate_estados(target_plc_ids)
+        return ec
 
     async def get_dashboard_control(
         self,
@@ -72,7 +286,13 @@ class DashboardMongoRepository(DashboardRepository):
             plcs_docs = []
 
         if not plcs_docs and not types_docs:
-            return self._generate_default_dashboard_control(desde, hasta, tipo)
+            estado_default, estado_disp_default, estado_descon_default = await self._calculate_estados([])
+            return self._generate_default_dashboard_control(
+                desde, hasta, tipo,
+                estado_conexion=estado_default,
+                estado_dispositivos=estado_disp_default,
+                estado_desconexion=estado_descon_default
+            )
 
         plcs_enriquecidos = []
         conteo_por_tipo = {"barco": 0, "industria": 0, "camaronera": 0}
@@ -96,6 +316,16 @@ class DashboardMongoRepository(DashboardRepository):
                     "tipo": p_tipo,
                     "total_registros": 0
                 })
+
+        # Calcular Estado de Conexión, Dispositivos y Desconexión dinámico según EnvioRegistro y Configuración
+        target_plc_ids = [str(p["id"]) for p in plcs_enriquecidos] if plcs_enriquecidos else [str(p["_id"]) for p in plcs_docs]
+        estado_conexion, estado_dispositivos, estado_desconexion = await self._calculate_estados(
+            target_plc_ids,
+            types_docs=types_docs,
+            plcs_docs=plcs_docs,
+            tipo_filtro=tipo,
+            usuario_id=usuario_id
+        )
 
         # 3. Consultar registros en el rango de fechas
         match_filter: Dict[str, Any] = {}
@@ -227,7 +457,12 @@ class DashboardMongoRepository(DashboardRepository):
             ))
 
         if total_reg == 0:
-            return self._generate_default_dashboard_control(desde, hasta, tipo)
+            return self._generate_default_dashboard_control(
+                desde, hasta, tipo,
+                estado_conexion=estado_conexion,
+                estado_dispositivos=estado_dispositivos,
+                estado_desconexion=estado_desconexion
+            )
 
         registros_por_mes = [
             RegistroPorMes(mes=m, total=tot)
@@ -247,29 +482,19 @@ class DashboardMongoRepository(DashboardRepository):
             registros_por_mes=registros_por_mes,
             distribucion_por_tipo=distribucion,
             plcs=resumen_plcs,
-            estado_conexion=EstadoConexion(
-                actual="80/80",
-                anterior="78/80"
-            ),
-            estado_dispositivos=EstadoDispositivos(
-                buenEstado="70",
-                malEstado="2",
-                requiereAtencion="8",
-                total="80"
-            ),
-            estado_desconexion=[
-                EstadoDesconexion(
-                    tipo="Industria anchundia",
-                    porcentaje="10%"
-                )
-            ]
+            estado_conexion=estado_conexion,
+            estado_dispositivos=estado_dispositivos,
+            estado_desconexion=estado_desconexion
         )
 
     def _generate_default_dashboard_control(
         self,
         desde: Optional[datetime],
         hasta: Optional[datetime],
-        tipo: Optional[str] = None
+        tipo: Optional[str] = None,
+        estado_conexion: Optional[EstadoConexion] = None,
+        estado_dispositivos: Optional[EstadoDispositivos] = None,
+        estado_desconexion: Optional[List[EstadoDesconexion]] = None
     ) -> DashboardControl:
         year = desde.year if desde else 2026
         registros_por_mes = [
@@ -314,20 +539,20 @@ class DashboardMongoRepository(DashboardRepository):
             registros_por_mes=registros_por_mes,
             distribucion_por_tipo=distribucion,
             plcs=plcs_muestra,
-            estado_conexion=EstadoConexion(
-                actual="80/80",
-                anterior="78/80"
+            estado_conexion=estado_conexion or EstadoConexion(
+                actual="0/0",
+                anterior="0/0"
             ),
-            estado_dispositivos=EstadoDispositivos(
-                buenEstado="70",
-                malEstado="2",
-                requiereAtencion="8",
-                total="80"
+            estado_dispositivos=estado_dispositivos or EstadoDispositivos(
+                buenEstado="0",
+                malEstado="0",
+                requiereAtencion="0",
+                total="0"
             ),
-            estado_desconexion=[
+            estado_desconexion=estado_desconexion or [
                 EstadoDesconexion(
-                    tipo="Industria anchundia",
-                    porcentaje="10%"
+                    tipo="N/A",
+                    porcentaje="0%"
                 )
             ]
         )

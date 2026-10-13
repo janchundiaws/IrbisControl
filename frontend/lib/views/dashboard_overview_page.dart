@@ -100,19 +100,14 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
               final desconexiones = _dashboardController.estadoDesconexion;
 
               // 1. Estado de Conexión
-              final conexionActual = conexion?['actual']?.toString() ?? '80/80';
-              final conexionAnterior = conexion?['anterior']?.toString() ?? '78/80';
+              final conexionActual = conexion?['actual']?.toString() ?? '';
+              final conexionAnterior = conexion?['anterior']?.toString() ?? '';
 
               // 2. Estado de Dispositivos
-              final buenEstado = dispositivos?['buenEstado']?.toString() ?? '70';
-              final totalDispositivos = dispositivos?['total']?.toString() ?? '80';
-              final malEstado = dispositivos?['malEstado']?.toString() ?? '2';
-              final requiereAtencion = dispositivos?['requiereAtencion']?.toString() ?? '8';
-
-              // 3. Estado de Desconexión
-              final firstDesconexion = desconexiones.isNotEmpty ? desconexiones.first : null;
-              final desconexionTipo = firstDesconexion?['tipo']?.toString() ?? 'Industria anchundia';
-              final desconexionPct = firstDesconexion?['porcentaje']?.toString() ?? '10%';
+              final buenEstado = dispositivos?['buenEstado']?.toString() ?? '';
+              final totalDispositivos = dispositivos?['total']?.toString() ?? '';
+              final malEstado = dispositivos?['malEstado']?.toString() ?? '';
+              final requiereAtencion = dispositivos?['requiereAtencion']?.toString() ?? '';
 
               return LayoutBuilder(
                 builder: (context, constraints) {
@@ -129,32 +124,15 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                       trendPositive: true,
                       subtitle: 'vs período anterior',
                     ),
-                    _buildKpiCard(
-                      title: 'ESTADO DE DISPOSITIVOS',
-                      value: '$buenEstado / $totalDispositivos',
-                      icon: Icons.check_circle_outline,
-                      color: const Color(0xFF059669),
-                      trend: '$buenEstado óptimos',
-                      trendPositive: true,
-                      subtitle: 'de $totalDispositivos dispositivos',
+                    _buildDispositivosKpiCard(
+                      buenEstado: buenEstado,
+                      totalDispositivos: totalDispositivos,
+                      requiereAtencion: requiereAtencion,
+                      malEstado: malEstado,
                     ),
-                    _buildKpiCard(
-                      title: 'ESTADO DE DESCONEXIÓN',
-                      value: desconexionPct,
-                      icon: Icons.link_off_outlined,
-                      color: const Color(0xFFD97706),
-                      trend: desconexionTipo,
-                      trendPositive: false,
-                      subtitle: 'mayor afectación',
-                    ),
-                    _buildKpiCard(
-                      title: 'ALERTAS / TELEMETRÍA',
-                      value: '$requiereAtencion en atención',
-                      icon: Icons.notifications_active_outlined,
-                      color: const Color(0xFF6366F1),
-                      trend: '$malEstado críticos',
-                      trendPositive: malEstado == '0',
-                      subtitle: 'estabilidad del sistema',
+                    _buildDesconexionKpiCard(
+                      context: context,
+                      desconexiones: desconexiones,
                     ),
                   ];
 
@@ -184,7 +162,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                           children: [
                             Expanded(child: cards[2]),
                             const SizedBox(width: 12),
-                            Expanded(child: cards[3]),
+                            Expanded(child: cards.length > 3 ? cards[3] : const SizedBox.shrink()),
                           ],
                         ),
                       ],
@@ -466,6 +444,568 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildDispositivosKpiCard({
+    required String buenEstado,
+    required String totalDispositivos,
+    required String requiereAtencion,
+    required String malEstado,
+  }) {
+    const kpiColor = Color(0xFF059669);
+
+    final nBuen = double.tryParse(buenEstado) ?? 0.0;
+    final nAtencion = double.tryParse(requiereAtencion) ?? 0.0;
+    final nMal = double.tryParse(malEstado) ?? 0.0;
+    final nTotal = double.tryParse(totalDispositivos) ?? (nBuen + nAtencion + nMal);
+
+    final buenStr = buenEstado.isNotEmpty ? buenEstado : '0';
+    final totalStr = totalDispositivos.isNotEmpty ? totalDispositivos : (nBuen + nAtencion + nMal).toInt().toString();
+    final atencionStr = requiereAtencion.isNotEmpty ? requiereAtencion : '0';
+    final malStr = malEstado.isNotEmpty ? malEstado : '0';
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 130),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      padding: const EdgeInsets.all(AppConstants.spacingMd),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Encabezado
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'ESTADO DE DISPOSITIVOS',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurfaceVariant,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: kpiColor.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check_circle_outline,
+                  size: 18,
+                  color: kpiColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+
+          // Valor principal en línea
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '$buenStr/$totalStr',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: kpiColor,
+                  fontFamily: 'Inter',
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'operativos',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.outline,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          // Línea de estado segmentada (barra lineal proporcional)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: SizedBox(
+              height: 4,
+              child: nTotal > 0
+                  ? Row(
+                      children: [
+                        if (nBuen > 0)
+                          Expanded(
+                            flex: (nBuen * 1000).toInt(),
+                            child: Container(color: kpiColor),
+                          ),
+                        if (nAtencion > 0)
+                          Expanded(
+                            flex: (nAtencion * 1000).toInt(),
+                            child: Container(color: const Color(0xFFD97706)),
+                          ),
+                        if (nMal > 0)
+                          Expanded(
+                            flex: (nMal * 1000).toInt(),
+                            child: Container(color: AppColors.error),
+                          ),
+                      ],
+                    )
+                  : Container(color: AppColors.outlineVariant.withValues(alpha: 0.3)),
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          // Estados en línea (horizontal)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildDispositivoStatusDot(
+                color: kpiColor,
+                count: buenStr,
+                label: 'buen estado',
+              ),
+              _buildDispositivoStatusDot(
+                color: const Color(0xFFD97706),
+                count: atencionStr,
+                label: 'atención',
+              ),
+              _buildDispositivoStatusDot(
+                color: AppColors.error,
+                count: malStr,
+                label: 'mal estado',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDispositivoStatusDot({
+    required Color color,
+    required String count,
+    required String label,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          '$count ',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: color,
+            fontFamily: 'Inter',
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            color: AppColors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDesconexionKpiCard({
+    required BuildContext context,
+    required List<Map<String, dynamic>> desconexiones,
+  }) {
+    const kpiColor = Color(0xFFD97706);
+    final totalTipos = desconexiones.length;
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 130),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        child: InkWell(
+          onTap: desconexiones.length > 1
+              ? () => _showDesconexionesModal(context, desconexiones)
+              : null,
+          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+          hoverColor: kpiColor.withValues(alpha: 0.04),
+          child: Padding(
+            padding: const EdgeInsets.all(AppConstants.spacingMd),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Encabezado del KPI
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const Flexible(
+                            child: Text(
+                              'ESTADO DE DESCONEXIÓN',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.onSurfaceVariant,
+                                letterSpacing: 0.8,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (totalTipos > 1) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: kpiColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                              ),
+                              child: Text(
+                                '$totalTipos tipos',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: kpiColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: kpiColor.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.link_off_outlined,
+                        size: 18,
+                        color: kpiColor,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+
+                // Cuerpo visual según cantidad de elementos
+                if (desconexiones.isEmpty) ...[
+                  const SizedBox(height: 2),
+                  const Text(
+                    '0%',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: kpiColor,
+                      fontFamily: 'Inter',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF059669).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                        ),
+                        child: const Text(
+                          '0 tipos',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF059669),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'sin desconexión registrada',
+                          style: TextStyle(fontSize: 11, color: AppColors.outline),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else if (desconexiones.length == 1) ...[
+                  Builder(builder: (context) {
+                    final first = desconexiones.first;
+                    final pctStr = first['porcentaje']?.toString() ?? '0%';
+                    final tipoName = first['tipo']?.toString() ?? 'General';
+                    final pctNum = (double.tryParse(pctStr.replaceAll('%', '')) ?? 0.0) / 100.0;
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              pctStr,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: kpiColor,
+                                fontFamily: 'Inter',
+                              ),
+                            ),
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: kpiColor.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                                  border: Border.all(
+                                    color: kpiColor.withValues(alpha: 0.3),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Text(
+                                  tipoName,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: kpiColor,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: LinearProgressIndicator(
+                            value: pctNum.clamp(0.0, 1.0),
+                            minHeight: 3,
+                            backgroundColor: AppColors.outlineVariant.withValues(alpha: 0.4),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              pctNum > 0.5 ? AppColors.error : kpiColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        const Text(
+                          'mayor afectación por tipo',
+                          style: TextStyle(fontSize: 11, color: AppColors.outline),
+                        ),
+                      ],
+                    );
+                  }),
+                ] else ...[
+                  SizedBox(
+                    height: 58,
+                    child: ListView.separated(
+                      padding: EdgeInsets.zero,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: desconexiones.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 5),
+                      itemBuilder: (context, index) {
+                        final item = desconexiones[index];
+                        final tipo = item['tipo']?.toString() ?? 'Tipo';
+                        final pctStr = item['porcentaje']?.toString() ?? '0%';
+                        final isHighest = index == 0;
+
+                        return Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isHighest
+                                ? kpiColor.withValues(alpha: 0.08)
+                                : AppColors.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                            border: Border.all(
+                              color: isHighest
+                                  ? kpiColor.withValues(alpha: 0.28)
+                                  : AppColors.outlineVariant.withValues(alpha: 0.4),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: isHighest ? kpiColor : AppColors.outline,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Tooltip(
+                                  message: tipo,
+                                  child: Text(
+                                    tipo,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: isHighest ? FontWeight.bold : FontWeight.w500,
+                                      color: AppColors.onSurface,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                pctStr,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: isHighest ? kpiColor : AppColors.onSurfaceVariant,
+                                  fontFamily: 'Inter',
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showDesconexionesModal(BuildContext context, List<Map<String, dynamic>> desconexiones) {
+    const kpiColor = Color(0xFFD97706);
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+          ),
+          backgroundColor: AppColors.surfaceContainerLowest,
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: kpiColor.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.link_off_outlined, size: 20, color: kpiColor),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Estado de Desconexión',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      'Porcentaje de desconexión por tipo de PLC',
+                      style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 380,
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: desconexiones.length,
+              separatorBuilder: (_, __) => const Divider(height: 16, color: AppColors.outlineVariant),
+              itemBuilder: (context, index) {
+                final item = desconexiones[index];
+                final tipo = item['tipo']?.toString() ?? 'Tipo';
+                final pctStr = item['porcentaje']?.toString() ?? '0%';
+                final pctNum = (double.tryParse(pctStr.replaceAll('%', '')) ?? 0.0) / 100.0;
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            tipo,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: kpiColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                            border: Border.all(color: kpiColor.withValues(alpha: 0.3)),
+                          ),
+                          child: Text(
+                            pctStr,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: kpiColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: pctNum.clamp(0.0, 1.0),
+                        minHeight: 6,
+                        backgroundColor: AppColors.outlineVariant.withValues(alpha: 0.4),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          pctNum > 0.5 ? AppColors.error : kpiColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cerrar'),
+            ),
+          ],
+        );
+      },
     );
   }
 
