@@ -262,15 +262,15 @@ class _SettingsPageState extends State<SettingsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Gestión de Registros',
+                        'GESTIÓN DE CONFIGURACIONES',
                         style: TextStyle(
-                          fontSize: 24,
+                          fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text('Visualización de registros',
+                      const Text('Configuración del sistema',
                         style: TextStyle(
                           fontSize: 14, color: AppColors.onSurfaceVariant,
                         ),
@@ -286,7 +286,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListenableBuilder(
                       listenable: _configController,
                       builder: (context, _) {
-                        return ElevatedButton.icon(
+                        return 
+                        OutlinedButton.icon(
                           onPressed: loading ? null : _saveConfig,
                           icon: loading
                               ? const SizedBox(
@@ -297,11 +298,9 @@ class _SettingsPageState extends State<SettingsPage> {
                               : const Icon(Icons.save_rounded, size: 20),
                           label: Text(
                             loading ? 'Guardando cambios...' : 'Guardar Configuración',
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, fontFamily: 'Inter'),
                           ),
-                          style: ElevatedButton.styleFrom(
-                            minimumSize: const Size(120, 40),
-                            elevation: 0,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(130, 40),
                           ),
                         );
                       },

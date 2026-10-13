@@ -523,8 +523,8 @@ class _UserManagementPageState extends State<UserManagementPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Gestión de Usuarios',
-                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary),
+                      'GESTIÓN DE USUARIOS',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primary),
                     ),
                     SizedBox(height: 4),
                     Text(

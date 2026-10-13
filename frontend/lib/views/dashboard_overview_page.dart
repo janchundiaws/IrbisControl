@@ -43,9 +43,9 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Escritorio',
+                      'ESCRITORIO',
                       style: TextStyle(
-                        fontSize: 24,
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
                         fontFamily: 'Inter',

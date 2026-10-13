@@ -1527,9 +1527,9 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Gestión de Registros',
+                      'GESTIÓN DE REGISTROS',
                       style: TextStyle(
-                        fontSize: 24,
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
                       ),

@@ -108,9 +108,9 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Resumen Operativo',
+                'RESUMEN OPERATIVO',
                 style: TextStyle(
-                  fontSize: 24,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
                   fontFamily: 'Inter',

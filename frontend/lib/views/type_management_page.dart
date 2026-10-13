@@ -945,9 +945,9 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Gestión de Tipos y PLCs',
+                      'GESTIÓN DE TIPOS Y PLCs',
                       style: TextStyle(
-                        fontSize: 24,
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
                       ),
@@ -995,7 +995,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
           if (user.rol == 'administrador') ...[
             const SizedBox(height: 16),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 12),
               decoration: BoxDecoration(
                 color: AppColors.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(AppConstants.radiusMd),
@@ -1031,7 +1031,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                             items: usersList.map((u) {
                               return DropdownMenuItem<String>(
                                 value: u.id,
-                                child: Text('${u.fullName} (${u.cedula})'),
+                                child: Text('${u.fullName} - ${u.cedula}'),
                               );
                             }).toList(),
                             onChanged: (val) {
@@ -1141,35 +1141,85 @@ class _TypeManagementPageState extends State<TypeManagementPage>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Tarjetas Bento de Resumen
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _buildStatCard(
-              title: 'Total Tipos',
-              value: totalTipos.toString(),
-              icon: Icons.category_outlined,
-              color: AppColors.primary,
-            ),
-            _buildStatCard(
-              title: 'Barcos',
-              value: barcosCount.toString(),
-              icon: Icons.directions_boat_outlined,
-              color: const Color(0xFF0284C7),
-            ),
-            _buildStatCard(
-              title: 'Industrias',
-              value: industriasCount.toString(),
-              icon: Icons.factory_outlined,
-              color: const Color(0xFFD97706),
-            ),
-            _buildStatCard(
-              title: 'Camaroneras',
-              value: camaronerasCount.toString(),
-              icon: Icons.water_outlined,
-              color: const Color(0xFF059669),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth > 900;
+            final isTablet = constraints.maxWidth > 600 && !isWide;
+
+            final cards = [
+              _buildStatCard(
+                title: 'Total Tipos',
+                value: totalTipos.toString(),
+                icon: Icons.category_outlined,
+                color: AppColors.primary,
+              ),
+              _buildStatCard(
+                title: 'Barcos',
+                value: barcosCount.toString(),
+                icon: Icons.directions_boat_outlined,
+                color: const Color(0xFF0284C7),
+              ),
+              _buildStatCard(
+                title: 'Industrias',
+                value: industriasCount.toString(),
+                icon: Icons.factory_outlined,
+                color: const Color(0xFFD97706),
+              ),
+              _buildStatCard(
+                title: 'Camaroneras',
+                value: camaronerasCount.toString(),
+                icon: Icons.water_outlined,
+                color: const Color(0xFF059669),
+              ),
+            ];
+
+            if (isWide) {
+              return Row(
+                children: [
+                  Expanded(child: cards[0]),
+                  const SizedBox(width: 12),
+                  Expanded(child: cards[1]),
+                  const SizedBox(width: 12),
+                  Expanded(child: cards[2]),
+                  const SizedBox(width: 12),
+                  Expanded(child: cards[3]),
+                ],
+              );
+            } else if (isTablet) {
+              return Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: cards[0]),
+                      const SizedBox(width: 12),
+                      Expanded(child: cards[1]),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(child: cards[2]),
+                      const SizedBox(width: 12),
+                      Expanded(child: cards[3]),
+                    ],
+                  ),
+                ],
+              );
+            } else {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  cards[0],
+                  const SizedBox(height: 12),
+                  cards[1],
+                  const SizedBox(height: 12),
+                  cards[2],
+                  const SizedBox(height: 12),
+                  cards[3],
+                ],
+              );
+            }
+          },
         ),
 
         const SizedBox(height: 16),
@@ -1283,34 +1333,6 @@ class _TypeManagementPageState extends State<TypeManagementPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Tarjetas Bento de Resumen PLCs
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _buildStatCard(
-              title: 'Total PLCs',
-              value: totalPlcs.toString(),
-              icon: Icons.memory_outlined,
-              color: AppColors.secondary,
-            ),
-            _buildStatCard(
-              title: 'Tipos con PLCs',
-              value: _typePlcController.plcs.map((p) => p.tipoId).toSet().length.toString(),
-              icon: Icons.hub_outlined,
-              color: const Color(0xFF6366F1),
-            ),
-            _buildStatCard(
-              title: 'Ubicaciones Distintas',
-              value: distinctUbicaciones.toString(),
-              icon: Icons.place_outlined,
-              color: const Color(0xFF0D9488),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 16),
-
         // Filtro y buscador Bento
         Container(
           padding: const EdgeInsets.all(AppConstants.spacingMd),
@@ -1418,7 +1440,6 @@ class _TypeManagementPageState extends State<TypeManagementPage>
     required Color color,
   }) {
     return Container(
-      width: 170,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
