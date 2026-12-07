@@ -17,6 +17,7 @@ class _DashboardMenuItem {
   final IconData activeIcon;
   final Widget widget;
   final List<String> allowedRoles;
+  final List<_DashboardMenuItem> subItems;
 
   const _DashboardMenuItem({
     required this.label,
@@ -24,7 +25,10 @@ class _DashboardMenuItem {
     required this.activeIcon,
     required this.widget,
     required this.allowedRoles,
+    this.subItems = const [],
   });
+
+  bool get hasSubItems => subItems.isNotEmpty;
 }
 
 class DashboardScreen extends StatefulWidget {
@@ -36,7 +40,45 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   int _currentIndex = 0;
+  int? _currentSubIndex;
+  final Set<int> _expandedMenuIndices = {};
   bool _isSidebarCollapsed = false;
+
+  void _toggleMenuExpanded(int index) {
+    setState(() {
+      if (_expandedMenuIndices.contains(index)) {
+        _expandedMenuIndices.remove(index);
+      } else {
+        _expandedMenuIndices.add(index);
+      }
+    });
+  }
+
+  void _selectMenuItem(int index) {
+    setState(() {
+      _currentIndex = index;
+      _currentSubIndex = null;
+    });
+  }
+
+  void _selectSubMenuItem(int parentIndex, int subIndex) {
+    setState(() {
+      _currentIndex = parentIndex;
+      _currentSubIndex = subIndex;
+      _expandedMenuIndices.add(parentIndex);
+    });
+  }
+
+  Widget _resolveActiveWidget(List<_DashboardMenuItem> allowedItems) {
+    final activeItem = allowedItems[_currentIndex];
+    if (activeItem.hasSubItems) {
+      final subIdx = (_currentSubIndex != null && _currentSubIndex! < activeItem.subItems.length)
+          ? _currentSubIndex!
+          : 0;
+      return activeItem.subItems[subIdx].widget;
+    }
+    return activeItem.widget;
+  }
 
   void _navigateToAddUser() {
     Navigator.pushNamed(context, '/register').then((_) {
@@ -148,6 +190,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
         activeIcon: Icons.category,
         widget: const TypeManagementPage(),
         allowedRoles: const ['administrador'], // Solo el rol administrador
+        subItems: const [
+          _DashboardMenuItem(
+            label: 'Barco',
+            icon: Icons.directions_boat_outlined,
+            activeIcon: Icons.directions_boat,
+            widget: TypeManagementPage(selectedCategory: 'barco'),
+            allowedRoles: ['administrador'],
+          ),
+          _DashboardMenuItem(
+            label: 'Industria',
+            icon: Icons.factory_outlined,
+            activeIcon: Icons.factory,
+            widget: TypeManagementPage(selectedCategory: 'industria'),
+            allowedRoles: ['administrador'],
+          ),
+          _DashboardMenuItem(
+            label: 'Camaronera',
+            icon: Icons.water_outlined,
+            activeIcon: Icons.water,
+            widget: TypeManagementPage(selectedCategory: 'camaronera'),
+            allowedRoles: ['administrador'],
+          ),
+        ],
       ),
       _DashboardMenuItem(
         label: 'Registros',
@@ -165,12 +230,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     ];
 
-    // Filtrar los elementos del menú según el rol del usuario actual
-    final allowedItems = menuItems.where((item) => item.allowedRoles.contains(userRole)).toList();
+    // Filtrar los elementos del menú (y submenús) según el rol del usuario actual
+    final allowedItems = menuItems
+        .where((item) => item.allowedRoles.contains(userRole))
+        .map((item) {
+          if (!item.hasSubItems) return item;
+          final allowedSubItems = item.subItems
+              .where((sub) => sub.allowedRoles.contains(userRole))
+              .toList();
+          return _DashboardMenuItem(
+            label: item.label,
+            icon: item.icon,
+            activeIcon: item.activeIcon,
+            widget: item.widget,
+            allowedRoles: item.allowedRoles,
+            subItems: allowedSubItems,
+          );
+        })
+        .toList();
 
-    // Validar el índice actual
+    // Validar los índices actuales
     if (_currentIndex >= allowedItems.length) {
       _currentIndex = 0;
+      _currentSubIndex = null;
+    } else if (allowedItems.isNotEmpty) {
+      final activeItem = allowedItems[_currentIndex];
+      if (activeItem.hasSubItems) {
+        if (_currentSubIndex == null || _currentSubIndex! >= activeItem.subItems.length) {
+          _currentSubIndex = 0;
+        }
+      } else {
+        _currentSubIndex = null;
+      }
     }
 
     // Puntos de ruptura responsivos
@@ -231,13 +322,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: allowedItems.isEmpty
           ? const Center(child: Text('Sin permisos para visualizar contenido.'))
           : isMobile
-              ? allowedItems[_currentIndex].widget
+              ? _resolveActiveWidget(allowedItems)
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildResponsiveSidebar(allowedItems, isCollapsed),
                     Expanded(
-                      child: allowedItems[_currentIndex].widget,
+                      child: _resolveActiveWidget(allowedItems),
                     ),
                   ],
                 ),
@@ -246,9 +337,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           : BottomNavigationBar(
               currentIndex: _currentIndex,
               onTap: (index) {
-                setState(() {
-                  _currentIndex = index;
-                });
+                final item = allowedItems[index];
+                if (item.hasSubItems) {
+                  _showSubMenuBottomSheet(index, item);
+                } else {
+                  _selectMenuItem(index);
+                }
               },
               type: BottomNavigationBarType.fixed,
               backgroundColor: AppColors.surfaceContainerLowest,
@@ -290,6 +384,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               itemBuilder: (context, index) {
                 final item = items[index];
                 final isSelected = _currentIndex == index;
+                final isExpanded = _expandedMenuIndices.contains(index);
 
                 final content = Container(
                   padding: EdgeInsets.symmetric(
@@ -332,7 +427,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            if (isSelected)
+                            if (item.hasSubItems)
+                              AnimatedRotation(
+                                turns: isExpanded ? 0.5 : 0.0,
+                                duration: const Duration(milliseconds: 200),
+                                child: Icon(
+                                  Icons.keyboard_arrow_down,
+                                  size: 18,
+                                  color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                                ),
+                              )
+                            else if (isSelected)
                               Container(
                                 width: 6,
                                 height: 6,
@@ -345,12 +450,87 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                 );
 
-                return InkWell(
+                // Si el sidebar está colapsado y el ítem tiene submenú, mostrar PopupMenuButton
+                if (isCollapsed && item.hasSubItems) {
+                  return PopupMenuButton<int>(
+                    tooltip: item.label,
+                    offset: const Offset(64, 0),
+                    color: AppColors.surfaceContainerLowest,
+                    elevation: 4,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                      side: const BorderSide(color: AppColors.outlineVariant),
+                    ),
+                    onSelected: (subIndex) => _selectSubMenuItem(index, subIndex),
+                    itemBuilder: (context) {
+                      return [
+                        PopupMenuItem<int>(
+                          enabled: false,
+                          height: 32,
+                          child: Text(
+                            item.label.toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.onSurfaceVariant,
+                              fontFamily: 'Inter',
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        const PopupMenuDivider(height: 1),
+                        ...List.generate(item.subItems.length, (subIndex) {
+                          final subItem = item.subItems[subIndex];
+                          final isSubSelected = isSelected && _currentSubIndex == subIndex;
+                          return PopupMenuItem<int>(
+                            value: subIndex,
+                            height: 40,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  isSubSelected ? subItem.activeIcon : subItem.icon,
+                                  color: isSubSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    subItem.label,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: isSubSelected ? FontWeight.bold : FontWeight.w500,
+                                      color: isSubSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                                      fontFamily: 'Inter',
+                                    ),
+                                  ),
+                                ),
+                                if (isSubSelected)
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ];
+                    },
+                    child: content,
+                  );
+                }
+
+                final menuTile = InkWell(
                   borderRadius: BorderRadius.circular(AppConstants.radiusSm),
                   onTap: () {
-                    setState(() {
-                      _currentIndex = index;
-                    });
+                    if (item.hasSubItems) {
+                      _toggleMenuExpanded(index);
+                    } else {
+                      _selectMenuItem(index);
+                    }
                   },
                   child: isCollapsed
                       ? Tooltip(
@@ -359,6 +539,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: content,
                         )
                       : content,
+                );
+
+                if (isCollapsed || !item.hasSubItems) {
+                  return menuTile;
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    menuTile,
+                    _buildSubMenuList(
+                      parentIndex: index,
+                      subItems: item.subItems,
+                      isExpanded: isExpanded,
+                    ),
+                  ],
                 );
               },
             ),
@@ -482,13 +678,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 itemBuilder: (context, index) {
                   final item = items[index];
                   final isSelected = _currentIndex == index;
-                  return InkWell(
+                  final isExpanded = _expandedMenuIndices.contains(index);
+
+                  final drawerTile = InkWell(
                     borderRadius: BorderRadius.circular(AppConstants.radiusSm),
                     onTap: () {
-                      Navigator.pop(context); // Cerrar drawer
-                      setState(() {
-                        _currentIndex = index;
-                      });
+                      if (item.hasSubItems) {
+                        _toggleMenuExpanded(index);
+                      } else {
+                        Navigator.pop(context); // Cerrar drawer
+                        _selectMenuItem(index);
+                      }
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -518,7 +718,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               ),
                             ),
                           ),
-                          if (isSelected)
+                          if (item.hasSubItems)
+                            AnimatedRotation(
+                              turns: isExpanded ? 0.5 : 0.0,
+                              duration: const Duration(milliseconds: 200),
+                              child: Icon(
+                                Icons.keyboard_arrow_down,
+                                size: 18,
+                                color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                              ),
+                            )
+                          else if (isSelected)
                             Container(
                               width: 6,
                               height: 6,
@@ -530,6 +740,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ],
                       ),
                     ),
+                  );
+
+                  if (!item.hasSubItems) {
+                    return drawerTile;
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      drawerTile,
+                      _buildSubMenuList(
+                        parentIndex: index,
+                        subItems: item.subItems,
+                        isExpanded: isExpanded,
+                        closeDrawerOnSelect: true,
+                      ),
+                    ],
                   );
                 },
               ),
@@ -556,6 +783,205 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  // Lista desplegable de submenú (compartida entre Sidebar expandido y Drawer)
+  Widget _buildSubMenuList({
+    required int parentIndex,
+    required List<_DashboardMenuItem> subItems,
+    required bool isExpanded,
+    bool closeDrawerOnSelect = false,
+  }) {
+    return AnimatedCrossFade(
+      duration: const Duration(milliseconds: 200),
+      sizeCurve: Curves.easeInOut,
+      crossFadeState: isExpanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+      firstChild: const SizedBox.shrink(),
+      secondChild: Padding(
+        padding: const EdgeInsets.only(left: 16, top: 4),
+        child: Container(
+          padding: const EdgeInsets.only(left: 10),
+          decoration: const BoxDecoration(
+            border: Border(
+              left: BorderSide(color: AppColors.outlineVariant, width: 1.5),
+            ),
+          ),
+          child: Column(
+            children: List.generate(subItems.length, (subIndex) {
+              final subItem = subItems[subIndex];
+              final isSubSelected = _currentIndex == parentIndex && _currentSubIndex == subIndex;
+
+              return Padding(
+                padding: EdgeInsets.only(bottom: subIndex == subItems.length - 1 ? 0 : 4),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                  onTap: () {
+                    if (closeDrawerOnSelect) {
+                      Navigator.pop(context);
+                    }
+                    _selectSubMenuItem(parentIndex, subIndex);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: isSubSelected
+                          ? AppColors.secondaryContainer.withValues(alpha: 0.7)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                      border: isSubSelected
+                          ? Border.all(color: AppColors.primary.withValues(alpha: 0.25), width: 1)
+                          : null,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isSubSelected ? subItem.activeIcon : subItem.icon,
+                          color: isSubSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                          size: 17,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            subItem.label,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: isSubSelected ? FontWeight.bold : FontWeight.w500,
+                              color: isSubSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                              fontFamily: 'Inter',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (isSubSelected)
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Selector de submenú para BottomNavigationBar en móvil nativo
+  void _showSubMenuBottomSheet(int parentIndex, _DashboardMenuItem item) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppConstants.radiusLg)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.outlineVariant,
+                      borderRadius: BorderRadius.circular(AppConstants.radiusFull),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Row(
+                    children: [
+                      Icon(item.activeIcon, color: AppColors.primary, size: 20),
+                      const SizedBox(width: 10),
+                      Text(
+                        item.label,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                          fontFamily: 'Inter',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Divider(height: 1, color: AppColors.outlineVariant),
+                const SizedBox(height: 8),
+                ...List.generate(item.subItems.length, (subIndex) {
+                  final subItem = item.subItems[subIndex];
+                  final isSubSelected = _currentIndex == parentIndex && _currentSubIndex == subIndex;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _selectSubMenuItem(parentIndex, subIndex);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: isSubSelected ? AppColors.secondaryContainer : Colors.transparent,
+                          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                          border: isSubSelected
+                              ? Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 1)
+                              : null,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isSubSelected ? subItem.activeIcon : subItem.icon,
+                              color: isSubSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                subItem.label,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: isSubSelected ? FontWeight.bold : FontWeight.w500,
+                                  color: isSubSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+                                  fontFamily: 'Inter',
+                                ),
+                              ),
+                            ),
+                            if (isSubSelected)
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -11,7 +11,12 @@ import 'package:frontend/models/plc_model.dart';
 import 'package:frontend/models/user_model.dart';
 
 class TypeManagementPage extends StatefulWidget {
-  const TypeManagementPage({super.key});
+  final String? selectedCategory;
+
+  const TypeManagementPage({
+    super.key,
+    this.selectedCategory,
+  });
 
   @override
   State<TypeManagementPage> createState() => _TypeManagementPageState();
@@ -45,6 +50,9 @@ class _TypeManagementPageState extends State<TypeManagementPage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    if (widget.selectedCategory != null) {
+      _tipoCategoryFilter = widget.selectedCategory!;
+    }
 
     _tipoSearchController.addListener(() {
       setState(() {
@@ -71,6 +79,17 @@ class _TypeManagementPageState extends State<TypeManagementPage>
   }
 
   @override
+  void didUpdateWidget(covariant TypeManagementPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedCategory != widget.selectedCategory) {
+      setState(() {
+        _tipoCategoryFilter = widget.selectedCategory ?? 'todos';
+        _plcSelectedTipoIdFilter = null;
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _tabController.dispose();
     _tipoSearchController.dispose();
@@ -91,7 +110,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
       setState(() {
         // Si el filtro de tipo para PLCs ya no existe en los tipos actuales, resetearlo
         if (_plcSelectedTipoIdFilter != null &&
-            !_typePlcController.tipos.any((t) => t.id == _plcSelectedTipoIdFilter)) {
+            !_tiposBySelectedCategory.any((t) => t.id == _plcSelectedTipoIdFilter)) {
           _plcSelectedTipoIdFilter = null;
         }
       });
@@ -109,13 +128,80 @@ class _TypeManagementPageState extends State<TypeManagementPage>
     );
   }
 
+  String get _categoryDisplayLabel {
+    switch (_tipoCategoryFilter.toLowerCase()) {
+      case 'barco':
+        return 'Barco';
+      case 'industria':
+        return 'Industria';
+      case 'camaronera':
+        return 'Camaronera';
+      default:
+        return 'Todos';
+    }
+  }
+
+  String get _categoryPluralLabel {
+    switch (_tipoCategoryFilter.toLowerCase()) {
+      case 'barco':
+        return 'Barcos';
+      case 'industria':
+        return 'Industrias';
+      case 'camaronera':
+        return 'Camaroneras';
+      default:
+        return 'Tipos';
+    }
+  }
+
+  IconData get _categoryIcon {
+    switch (_tipoCategoryFilter.toLowerCase()) {
+      case 'barco':
+        return Icons.directions_boat_outlined;
+      case 'industria':
+        return Icons.factory_outlined;
+      case 'camaronera':
+        return Icons.water_outlined;
+      default:
+        return Icons.category_outlined;
+    }
+  }
+
+  Color get _categoryColor {
+    switch (_tipoCategoryFilter.toLowerCase()) {
+      case 'barco':
+        return const Color(0xFF0284C7);
+      case 'industria':
+        return const Color(0xFFD97706);
+      case 'camaronera':
+        return const Color(0xFF059669);
+      default:
+        return AppColors.primary;
+    }
+  }
+
+  List<TipoModel> get _tiposBySelectedCategory {
+    if (_tipoCategoryFilter == 'todos') {
+      return _typePlcController.tipos;
+    }
+    return _typePlcController.tipos
+        .where((t) => t.tipo.toLowerCase() == _tipoCategoryFilter.toLowerCase())
+        .toList();
+  }
+
+  List<PLCModel> get _plcsBySelectedCategory {
+    if (_tipoCategoryFilter == 'todos') {
+      return _typePlcController.plcs;
+    }
+    final allowedTipoIds = _tiposBySelectedCategory.map((t) => t.id).toSet();
+    return _typePlcController.plcs
+        .where((p) => allowedTipoIds.contains(p.tipoId))
+        .toList();
+  }
+
   // Filtrado de Tipos
   List<TipoModel> get _filteredTipos {
-    return _typePlcController.tipos.where((t) {
-      if (_tipoCategoryFilter != 'todos' &&
-          t.tipo.toLowerCase() != _tipoCategoryFilter.toLowerCase()) {
-        return false;
-      }
+    return _tiposBySelectedCategory.where((t) {
       if (_tipoSearchQuery.isEmpty) return true;
 
       final nameMatch = t.nombre.toLowerCase().contains(_tipoSearchQuery);
@@ -129,7 +215,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
 
   // Filtrado de PLCs
   List<PLCModel> get _filteredPlcs {
-    return _typePlcController.plcs.where((p) {
+    return _plcsBySelectedCategory.where((p) {
       if (_plcSelectedTipoIdFilter != null && p.tipoId != _plcSelectedTipoIdFilter) {
         return false;
       }
@@ -169,7 +255,8 @@ class _TypeManagementPageState extends State<TypeManagementPage>
     final formKey = GlobalKey<FormState>();
     final nombreController = TextEditingController(text: editingTipo?.nombre ?? '');
     final obsController = TextEditingController(text: editingTipo?.observacion ?? '');
-    String selectedTipoEnum = editingTipo?.tipo ?? 'barco';
+    String selectedTipoEnum = editingTipo?.tipo ??
+        (_tipoCategoryFilter != 'todos' ? _tipoCategoryFilter : 'barco');
     bool isSaving = false;
 
     showDialog(
@@ -436,7 +523,11 @@ class _TypeManagementPageState extends State<TypeManagementPage>
     final targetUser = _currentTargetUser;
     if (targetUser == null) return;
 
-    if (_typePlcController.tipos.isEmpty) {
+    final availableTipos = isEditing
+        ? _typePlcController.tipos
+        : _tiposBySelectedCategory;
+
+    if (availableTipos.isEmpty) {
       _showWarningNoTiposModal();
       return;
     }
@@ -447,8 +538,8 @@ class _TypeManagementPageState extends State<TypeManagementPage>
     final obsController = TextEditingController(text: editingPlc?.observacion ?? '');
 
     String? selectedTipoId = editingPlc?.tipoId;
-    if (selectedTipoId == null || !_typePlcController.tipos.any((t) => t.id == selectedTipoId)) {
-      selectedTipoId = _typePlcController.tipos.first.id;
+    if (selectedTipoId == null || !availableTipos.any((t) => t.id == selectedTipoId)) {
+      selectedTipoId = availableTipos.first.id;
     }
 
     bool isSaving = false;
@@ -551,7 +642,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                                   prefixIcon: Icon(Icons.category_outlined, size: 20),
                                   hintText: 'Seleccione un tipo...',
                                 ),
-                                items: _typePlcController.tipos.map((tipo) {
+                                items: availableTipos.map((tipo) {
                                   return DropdownMenuItem<String>(
                                     value: tipo.id,
                                     child: Row(
@@ -926,7 +1017,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
   Widget build(BuildContext context) {
     final user = _authController.currentUser;
     if (user == null) {
-      return const Center(child: Text('Inicie sesión para gestionar tipos y PLCs.'));
+      return const Center(child: Text('Inicie sesión para gestionar tipos y PLC.'));
     }
 
     final targetUser = _currentTargetUser ?? user;
@@ -944,9 +1035,11 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'GESTIÓN DE TIPOS Y PLCs',
-                      style: TextStyle(
+                    Text(
+                      _tipoCategoryFilter == 'todos'
+                          ? 'GESTIÓN DE TIPOS Y PLC'
+                          : 'GESTIÓN DE TIPOS Y PLC - ${_categoryDisplayLabel.toUpperCase()}',
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
@@ -968,14 +1061,6 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  OutlinedButton.icon(
-                    onPressed: () => _showPlcFormModal(),
-                    icon: const Icon(Icons.memory_outlined, size: 18),
-                    label: const Text('Crear PLC'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(130, 40),
-                    ),
-                  ),
                   ElevatedButton.icon(
                     onPressed: () => _showTipoFormModal(),
                     icon: const Icon(Icons.add, size: 18),
@@ -986,6 +1071,14 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                       minimumSize: const Size(130, 40),
                     ),
                   ),
+                  OutlinedButton.icon(
+                    onPressed: () => _showPlcFormModal(),
+                    icon: const Icon(Icons.memory_outlined, size: 18),
+                    label: const Text('Crear PLC'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(130, 40),
+                    ),
+                  )
                 ],
               ),
             ],
@@ -1009,14 +1102,14 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                     'Gestionar unidades de:',
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: ListenableBuilder(
                       listenable: _authController,
                       builder: (context, _) {
                         final usersList = _authController.users;
                         if (usersList.isEmpty) {
-                          return const Text('Cargando usuarios...');
+                          return const Text('Cargando usuarios...',style: TextStyle(fontSize: 13),);
                         }
 
                         final hasSelected = usersList.any((u) => u.id == _selectedUserIdForAdmin);
@@ -1031,7 +1124,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                             items: usersList.map((u) {
                               return DropdownMenuItem<String>(
                                 value: u.id,
-                                child: Text('${u.fullName} - ${u.cedula}'),
+                                child: Text('${u.fullName} - ${u.cedula}', style: TextStyle(fontSize: 13),),
                               );
                             }).toList(),
                             onChanged: (val) {
@@ -1078,9 +1171,9 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.category_outlined, size: 18),
+                          Icon(_categoryIcon, size: 18),
                           const SizedBox(width: 8),
-                          Text('Tipos (${_typePlcController.tipos.length})'),
+                          Text('Tipos (${_tiposBySelectedCategory.length})'),
                         ],
                       ),
                     ),
@@ -1090,7 +1183,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                         children: [
                           const Icon(Icons.memory_outlined, size: 18),
                           const SizedBox(width: 8),
-                          Text('PLCs (${_typePlcController.plcs.length})'),
+                          Text('PLC (${_plcsBySelectedCategory.length})'),
                         ],
                       ),
                     ),
@@ -1132,6 +1225,12 @@ class _TypeManagementPageState extends State<TypeManagementPage>
   // ==========================================
   Widget _buildTiposSection() {
     final tipos = _filteredTipos;
+    final isCategoryFiltered = _tipoCategoryFilter != 'todos';
+    final categoryTipos = _tiposBySelectedCategory;
+    final categoryPlcs = _plcsBySelectedCategory;
+    final withPlcsCount = categoryTipos.where((t) => _countPlcsForTipo(t.id) > 0).length;
+    final withoutPlcsCount = categoryTipos.length - withPlcsCount;
+
     final totalTipos = _typePlcController.tipos.length;
     final barcosCount = _typePlcController.tipos.where((t) => t.tipo == 'barco').length;
     final industriasCount = _typePlcController.tipos.where((t) => t.tipo == 'industria').length;
@@ -1140,89 +1239,6 @@ class _TypeManagementPageState extends State<TypeManagementPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Tarjetas Bento de Resumen
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth > 900;
-            final isTablet = constraints.maxWidth > 600 && !isWide;
-
-            final cards = [
-              _buildStatCard(
-                title: 'Total Tipos',
-                value: totalTipos.toString(),
-                icon: Icons.category_outlined,
-                color: AppColors.primary,
-              ),
-              _buildStatCard(
-                title: 'Barcos',
-                value: barcosCount.toString(),
-                icon: Icons.directions_boat_outlined,
-                color: const Color(0xFF0284C7),
-              ),
-              _buildStatCard(
-                title: 'Industrias',
-                value: industriasCount.toString(),
-                icon: Icons.factory_outlined,
-                color: const Color(0xFFD97706),
-              ),
-              _buildStatCard(
-                title: 'Camaroneras',
-                value: camaronerasCount.toString(),
-                icon: Icons.water_outlined,
-                color: const Color(0xFF059669),
-              ),
-            ];
-
-            if (isWide) {
-              return Row(
-                children: [
-                  Expanded(child: cards[0]),
-                  const SizedBox(width: 12),
-                  Expanded(child: cards[1]),
-                  const SizedBox(width: 12),
-                  Expanded(child: cards[2]),
-                  const SizedBox(width: 12),
-                  Expanded(child: cards[3]),
-                ],
-              );
-            } else if (isTablet) {
-              return Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: cards[0]),
-                      const SizedBox(width: 12),
-                      Expanded(child: cards[1]),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(child: cards[2]),
-                      const SizedBox(width: 12),
-                      Expanded(child: cards[3]),
-                    ],
-                  ),
-                ],
-              );
-            } else {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  cards[0],
-                  const SizedBox(height: 12),
-                  cards[1],
-                  const SizedBox(height: 12),
-                  cards[2],
-                  const SizedBox(height: 12),
-                  cards[3],
-                ],
-              );
-            }
-          },
-        ),
-
-        const SizedBox(height: 16),
 
         // Filtro y buscador Bento
         Container(
@@ -1245,21 +1261,24 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                 ),
               ),
               const SizedBox(width: 12),
-              DropdownButton<String>(
-                value: _tipoCategoryFilter,
-                underline: const SizedBox(),
-                items: const [
-                  DropdownMenuItem(value: 'todos', child: Text('Todas las categorías')),
-                  DropdownMenuItem(value: 'barco', child: Text('Solo Barcos')),
-                  DropdownMenuItem(value: 'industria', child: Text('Solo Industrias')),
-                  DropdownMenuItem(value: 'camaronera', child: Text('Solo Camaroneras')),
-                ],
-                onChanged: (val) {
-                  if (val != null) {
-                    setState(() => _tipoCategoryFilter = val);
-                  }
-                },
-              ),
+              if (widget.selectedCategory == null)
+                DropdownButton<String>(
+                  value: _tipoCategoryFilter,
+                  underline: const SizedBox(),
+                  items: const [
+                    DropdownMenuItem(value: 'todos', child: Text('Todas las categorías')),
+                    DropdownMenuItem(value: 'barco', child: Text('Solo Barcos')),
+                    DropdownMenuItem(value: 'industria', child: Text('Solo Industrias')),
+                    DropdownMenuItem(value: 'camaronera', child: Text('Solo Camaroneras')),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) {
+                      setState(() => _tipoCategoryFilter = val);
+                    }
+                  },
+                )
+              else
+                _buildCategoryBadge(_tipoCategoryFilter, _categoryDisplayLabel, _categoryIcon),
             ],
           ),
         ),
@@ -1279,6 +1298,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
             child: SizedBox(
               height: (_rowsPerPageTipos * 56.0 + 130).clamp(350.0, 760.0),
               child: PaginatedDataTable2(
+                key: ValueKey('tipos_table_$_tipoCategoryFilter'),
                 minWidth: 1100,
                 columnSpacing: 16,
                 horizontalMargin: 16,
@@ -1298,7 +1318,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                   DataColumn2(label: Text('Acciones', style: TextStyle(fontWeight: FontWeight.bold)), fixedWidth: 90),
                   DataColumn2(label: Text('Categoría', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
                   DataColumn2(label: Text('Nombre', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
-                  DataColumn2(label: Text('PLCs Asociados', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
+                  DataColumn2(label: Text('PLC Asociados', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
                   DataColumn2(label: Text('Observación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.L),
                   DataColumn2(label: Text('Fecha Creación', style: TextStyle(fontWeight: FontWeight.bold)), size: ColumnSize.M),
                 ],
@@ -1355,14 +1375,16 @@ class _TypeManagementPageState extends State<TypeManagementPage>
               ),
               const SizedBox(width: 12),
               DropdownButton<String?>(
-                value: _plcSelectedTipoIdFilter,
+                value: _tiposBySelectedCategory.any((t) => t.id == _plcSelectedTipoIdFilter)
+                    ? _plcSelectedTipoIdFilter
+                    : null,
                 underline: const SizedBox(),
                 items: [
                   const DropdownMenuItem<String?>(
                     value: null,
                     child: Text('Todos los Tipos'),
                   ),
-                  ..._typePlcController.tipos.map((t) {
+                  ..._tiposBySelectedCategory.map((t) {
                     return DropdownMenuItem<String?>(
                       value: t.id,
                       child: Text('${t.nombre} (${t.displayTipo})'),
@@ -1392,6 +1414,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
             child: SizedBox(
               height: (_rowsPerPagePlcs * 56.0 + 130).clamp(350.0, 760.0),
               child: PaginatedDataTable2(
+                key: ValueKey('plcs_table_$_tipoCategoryFilter'),
                 minWidth: 1100,
                 columnSpacing: 16,
                 horizontalMargin: 16,
