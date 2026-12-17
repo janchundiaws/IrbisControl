@@ -126,17 +126,17 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
                       Text(
                         'Nuevo Usuario',
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: AppConstants.fontSizeTitle,
                           fontWeight: FontWeight.bold,
                           color: AppColors.onSurface,
-                          fontFamily: 'Inter',
+                          fontFamily: AppConstants.fontFamilyHeading,
                         ),
                       ),
                       SizedBox(height: 2),
                       Text(
                         'Creación de nuevos usuarios y asignación de rol/tipo',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppConstants.fontSizeSmall,
                           color: AppColors.onSurfaceVariant,
                         ),
                       ),
@@ -180,7 +180,7 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
                               _infoMessage!,
                               style: TextStyle(
                                 color: _isSuccess ? AppColors.primary : AppColors.onErrorContainer,
-                                fontSize: 13,
+                                fontSize: AppConstants.fontSizeBody,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -199,10 +199,10 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
                       Text(
                         'Datos Personales',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppConstants.fontSizeBody,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
-                          fontFamily: 'Inter',
+                          fontFamily: AppConstants.fontFamilyHeading,
                         ),
                       ),
                     ],
@@ -326,10 +326,10 @@ class _UserRegistrationScreenState extends State<UserRegistrationScreen> {
                       Text(
                         'Seguridad y Permisos',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppConstants.fontSizeBody,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
-                          fontFamily: 'Inter',
+                          fontFamily: AppConstants.fontFamilyHeading,
                         ),
                       ),
                     ],

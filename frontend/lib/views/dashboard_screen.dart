@@ -98,15 +98,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
         isCloseButton: false,
         isOverlayTapDismiss: true,
         descStyle: const TextStyle(
-          fontSize: 14,
+          fontSize: AppConstants.fontSizeBody,
           color: AppColors.onSurfaceVariant,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyBody,
         ),
         titleStyle: const TextStyle(
-          fontSize: 18,
+          fontSize: AppConstants.fontSizeTitle,
           fontWeight: FontWeight.bold,
           color: AppColors.primary,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyHeading,
         ),
         alertBorder: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConstants.radiusMd),
@@ -124,9 +124,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             "Cancelar",
             style: TextStyle(
               color: AppColors.onSurfaceVariant,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -144,9 +144,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             "Cerrar Sesión",
             style: TextStyle(
               color: AppColors.onPrimary,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.bold,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -296,10 +296,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Text(
               '${AppConstants.appName} - ${userRole.toUpperCase()}',
               style: const TextStyle(
-                fontSize: 16,
+                fontSize: AppConstants.fontSizeTitle,
                 fontWeight: FontWeight.bold,
                 color: AppColors.primary,
-                fontFamily: 'Inter',
+                fontFamily: AppConstants.fontFamilyHeading,
               ),
             ),
           ],
@@ -348,8 +348,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               backgroundColor: AppColors.surfaceContainerLowest,
               selectedItemColor: AppColors.secondary,
               unselectedItemColor: AppColors.onSurfaceVariant,
-              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, fontFamily: 'Inter'),
-              unselectedLabelStyle: const TextStyle(fontSize: 11, fontFamily: 'Inter'),
+              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppConstants.fontSizeSmall, fontFamily: AppConstants.fontFamilyBody),
+              unselectedLabelStyle: const TextStyle(fontSize: AppConstants.fontSizeSmall, fontFamily: AppConstants.fontFamilyBody),
               items: allowedItems.map((item) {
                 return BottomNavigationBarItem(
                   icon: Icon(item.icon),
@@ -418,10 +418,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               child: Text(
                                 item.label,
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: AppConstants.fontSizeBody,
                                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                                   color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
-                                  fontFamily: 'Inter',
+                                  fontFamily: AppConstants.fontFamilyBody,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -470,10 +470,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: Text(
                             item.label.toUpperCase(),
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: AppConstants.fontSizeSmall,
                               fontWeight: FontWeight.bold,
                               color: AppColors.onSurfaceVariant,
-                              fontFamily: 'Inter',
+                              fontFamily: AppConstants.fontFamilyBody,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -497,10 +497,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   child: Text(
                                     subItem.label,
                                     style: TextStyle(
-                                      fontSize: 13,
+                                      fontSize: AppConstants.fontSizeBody,
                                       fontWeight: isSubSelected ? FontWeight.bold : FontWeight.w500,
                                       color: isSubSelected ? AppColors.primary : AppColors.onSurfaceVariant,
-                                      fontFamily: 'Inter',
+                                      fontFamily: AppConstants.fontFamilyBody,
                                     ),
                                   ),
                                 ),
@@ -582,9 +582,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const Text(
                       'Contraer',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppConstants.fontSizeBody,
                         color: AppColors.onSurfaceVariant,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyBody,
                       ),
                     ),
                   ],
@@ -628,10 +628,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         const Text(
                           AppConstants.appName,
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: AppConstants.fontSizeTitle,
                             fontWeight: FontWeight.bold,
                             color: AppColors.primary,
-                            fontFamily: 'Inter',
+                            fontFamily: AppConstants.fontFamilyHeading,
                           ),
                         ),
                         if (email != null && email.isNotEmpty) ...[
@@ -639,9 +639,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           Text(
                             email,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: AppConstants.fontSizeSmall,
                               color: AppColors.onSurfaceVariant,
-                              fontFamily: 'Inter',
+                              fontFamily: AppConstants.fontFamilyBody,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -657,7 +657,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: Text(
                             userRole.toUpperCase(),
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: AppConstants.fontSizeSmall,
                               fontWeight: FontWeight.bold,
                               color: AppColors.primary,
                             ),
@@ -711,10 +711,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             child: Text(
                               item.label,
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppConstants.fontSizeBody,
                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                                 color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
-                                fontFamily: 'Inter',
+                                fontFamily: AppConstants.fontFamilyBody,
                               ),
                             ),
                           ),
@@ -770,8 +770,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 style: TextStyle(
                   color: AppColors.error,
                   fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                  fontFamily: 'Inter',
+                  fontSize: AppConstants.fontSizeBody,
+                  fontFamily: AppConstants.fontFamilyBody,
                 ),
               ),
               onTap: () {
@@ -845,10 +845,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: Text(
                             subItem.label,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppConstants.fontSizeBody,
                               fontWeight: isSubSelected ? FontWeight.bold : FontWeight.w500,
                               color: isSubSelected ? AppColors.primary : AppColors.onSurfaceVariant,
-                              fontFamily: 'Inter',
+                              fontFamily: AppConstants.fontFamilyBody,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -911,10 +911,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       Text(
                         item.label,
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: AppConstants.fontSizeTitle,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
-                          fontFamily: 'Inter',
+                          fontFamily: AppConstants.fontFamilyHeading,
                         ),
                       ),
                     ],
@@ -955,10 +955,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               child: Text(
                                 subItem.label,
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: AppConstants.fontSizeBody,
                                   fontWeight: isSubSelected ? FontWeight.bold : FontWeight.w500,
                                   color: isSubSelected ? AppColors.primary : AppColors.onSurfaceVariant,
-                                  fontFamily: 'Inter',
+                                  fontFamily: AppConstants.fontFamilyBody,
                                 ),
                               ),
                             ),

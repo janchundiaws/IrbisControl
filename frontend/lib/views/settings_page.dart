@@ -177,7 +177,7 @@ class _SettingsPageState extends State<SettingsPage> {
               Expanded(
                 child: Text(
                   'Configuración guardada exitosamente en el servidor.',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppConstants.fontSizeBody),
                 ),
               ),
             ],
@@ -229,12 +229,17 @@ class _SettingsPageState extends State<SettingsPage> {
               SizedBox(height: 12),
               Text(
                 'Sesión requerida',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                style: TextStyle(
+                  fontSize: AppConstants.fontSizeTitle,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.onSurface,
+                  fontFamily: AppConstants.fontFamilyHeading,
+                ),
               ),
               SizedBox(height: 6),
               Text(
                 'Inicie sesión para acceder y gestionar las configuraciones del sistema.',
-                style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+                style: TextStyle(fontSize: AppConstants.fontSizeBody, color: AppColors.onSurfaceVariant),
               ),
             ],
           ),
@@ -264,15 +269,16 @@ class _SettingsPageState extends State<SettingsPage> {
                       const Text(
                         'GESTIÓN DE CONFIGURACIONES',
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: AppConstants.fontSizeDisplay,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
+                          fontFamily: AppConstants.fontFamilyHeading,
                         ),
                       ),
                       const SizedBox(height: 4),
                       const Text('Configuración del sistema',
                         style: TextStyle(
-                          fontSize: 14, color: AppColors.onSurfaceVariant,
+                          fontSize: AppConstants.fontSizeBody, color: AppColors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -448,7 +454,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(
                   tag,
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: AppConstants.fontSizeSmall,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.7,
                     color: AppColors.onSurfaceVariant,
@@ -458,10 +464,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppConstants.fontSizeTitle,
                     fontWeight: FontWeight.w800,
                     color: iconColor,
-                    fontFamily: 'Inter',
+                    fontFamily: AppConstants.fontFamilyHeading,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -470,9 +476,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(
                   description,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppConstants.fontSizeSmall,
                     color: AppColors.onSurfaceVariant.withValues(alpha: 0.8),
-                    fontFamily: 'Inter',
+                    fontFamily: AppConstants.fontFamilyBody,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -511,7 +517,7 @@ class _SettingsPageState extends State<SettingsPage> {
               _message!,
               style: TextStyle(
                 color: textColor,
-                fontSize: 13,
+                fontSize: AppConstants.fontSizeBody,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -586,19 +592,19 @@ class _SettingsPageState extends State<SettingsPage> {
                     const Text(
                       'Ventana de Cálculo Operativo (Horas)',
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: AppConstants.fontSizeTitle,
                         fontWeight: FontWeight.w800,
                         color: AppColors.primary,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyHeading,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Especifica el rango horario que consultarán los dashboards para calcular la actividad de los PLCs y generar gráficos.',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppConstants.fontSizeSmall,
                         color: AppColors.onSurfaceVariant.withValues(alpha: 0.9),
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyBody,
                       ),
                     ),
                   ],
@@ -626,10 +632,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     Text(
                       _formatHoursReadable(currentNum),
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppConstants.fontSizeSmall,
                         fontWeight: FontWeight.w800,
                         color: AppColors.primary,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyBody,
                       ),
                     ),
                   ],
@@ -678,7 +684,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const Text(
             'SELECCIÓN RÁPIDA DE PREAJUSTES',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppConstants.fontSizeSmall,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.6,
               color: AppColors.onSurfaceVariant,
@@ -724,7 +730,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       Text(
                         label,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: AppConstants.fontSizeBody,
                           fontWeight: FontWeight.w800,
                           color: isSelected ? Colors.white : AppColors.onSurface,
                         ),
@@ -733,7 +739,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         Text(
                           desc,
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: AppConstants.fontSizeSmall,
                             color: isSelected
                                 ? Colors.white.withValues(alpha: 0.85)
                                 : AppColors.onSurfaceVariant,
@@ -756,14 +762,14 @@ class _SettingsPageState extends State<SettingsPage> {
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       style: const TextStyle(
         fontWeight: FontWeight.w800,
-        fontSize: 16,
+        fontSize: AppConstants.fontSizeTitle,
         color: AppColors.primary,
-        fontFamily: 'Inter',
+        fontFamily: AppConstants.fontFamilyBody,
       ),
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(
         labelText: 'Cantidad de Horas',
-        labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppConstants.fontSizeBody),
         hintText: 'Ej. 12',
         filled: true,
         fillColor: AppColors.surfaceContainerLow,
@@ -773,7 +779,7 @@ class _SettingsPageState extends State<SettingsPage> {
           child: const Text(
             'HRS',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppConstants.fontSizeSmall,
               fontWeight: FontWeight.w800,
               color: AppColors.primary,
               letterSpacing: 0.5,
@@ -831,11 +837,11 @@ class _SettingsPageState extends State<SettingsPage> {
           children: [
             const Text(
               'Ajuste fino (1h a 168h):',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.onSurfaceVariant),
+              style: TextStyle(fontSize: AppConstants.fontSizeSmall, fontWeight: FontWeight.w600, color: AppColors.onSurfaceVariant),
             ),
             Text(
               '${sliderVal.round()} hrs',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
+              style: const TextStyle(fontSize: AppConstants.fontSizeSmall, fontWeight: FontWeight.bold, color: AppColors.primary),
             ),
           ],
         ),
@@ -884,16 +890,16 @@ class _SettingsPageState extends State<SettingsPage> {
               Text(
                 'Módulos de Reportes Automatizados',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: AppConstants.fontSizeTitle,
                   fontWeight: FontWeight.w800,
                   color: AppColors.primary,
-                  fontFamily: 'Inter',
+                  fontFamily: AppConstants.fontFamilyHeading,
                 ),
               ),
               SizedBox(height: 2),
               Text(
                 'Personalice los títulos e independientemente habilite o silencie reportes en los tableros del sistema.',
-                style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                style: TextStyle(fontSize: AppConstants.fontSizeSmall, color: AppColors.onSurfaceVariant),
               ),
             ],
           ),
@@ -1012,7 +1018,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     Text(
                       'MOD $reportNum',
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: AppConstants.fontSizeSmall,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.8,
                         color: accentColor,
@@ -1021,10 +1027,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     Text(
                       titleLabel,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppConstants.fontSizeBody,
                         fontWeight: FontWeight.w800,
                         color: isActive ? AppColors.onSurface : AppColors.onSurfaceVariant,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyHeading,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1071,7 +1077,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(
                   isActive ? 'ACTIVO EN EL PANEL' : 'SILENCIADO / INACTIVO',
                   style: TextStyle(
-                    fontSize: 9,
+                    fontSize: AppConstants.fontSizeSmall,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.5,
                     color: isActive ? const Color(0xFF059669) : AppColors.onSurfaceVariant,
@@ -1084,7 +1090,7 @@ class _SettingsPageState extends State<SettingsPage> {
           Text(
             subtitle,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppConstants.fontSizeSmall,
               color: AppColors.onSurfaceVariant.withValues(alpha: 0.85),
               height: 1.35,
             ),
@@ -1105,7 +1111,7 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Text(
                 t,
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: AppConstants.fontSizeSmall,
                   fontWeight: FontWeight.w600,
                   color: AppColors.onSurfaceVariant,
                 ),
@@ -1120,14 +1126,14 @@ class _SettingsPageState extends State<SettingsPage> {
           TextField(
             controller: controller,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               labelText: 'Título Personalizado',
-              labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              labelStyle: const TextStyle(fontSize: AppConstants.fontSizeSmall, fontWeight: FontWeight.w600),
               hintText: 'Ingrese título...',
               filled: true,
               fillColor: AppColors.surfaceContainerLow,

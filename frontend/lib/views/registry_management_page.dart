@@ -288,10 +288,10 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                           child: Text(
                             'Añadir Campo Personalizado',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: AppConstants.fontSizeTitle,
                               fontWeight: FontWeight.bold,
                               color: AppColors.onSurface,
-                              fontFamily: 'Inter',
+                              fontFamily: AppConstants.fontFamilyHeading,
                             ),
                           ),
                         ),
@@ -396,7 +396,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
           DialogButton(
             onPressed: () => Navigator.pop(context),
             color: AppColors.primary,
-            child: const Text("Entendido", style: TextStyle(color: Colors.white, fontSize: 16)),
+            child: const Text("Entendido", style: TextStyle(color: Colors.white, fontSize: AppConstants.fontSizeBody)),
           )
         ],
       ).show();
@@ -487,17 +487,17 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                   Text(
                                     'Importar Registros (CSV)',
                                     style: TextStyle(
-                                      fontSize: 18,
+                                      fontSize: AppConstants.fontSizeTitle,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.onSurface,
-                                      fontFamily: 'Inter',
+                                      fontFamily: AppConstants.fontFamilyHeading,
                                     ),
                                   ),
                                   SizedBox(height: 2),
                                   Text(
                                     'Carga masiva de datos en formato delimitado por comas',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppConstants.fontSizeSmall,
                                       color: AppColors.onSurfaceVariant,
                                     ),
                                   ),
@@ -539,7 +539,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                         importMessage!,
                                         style: TextStyle(
                                           color: isImportSuccess ? AppColors.primary : AppColors.onErrorContainer,
-                                          fontSize: 13,
+                                          fontSize: AppConstants.fontSizeBody,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -555,12 +555,12 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                               children: [
                                 const Text(
                                   'Cargar plantilla rápida:',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                                  style: TextStyle(fontSize: AppConstants.fontSizeSmall, fontWeight: FontWeight.bold, color: AppColors.onSurface),
                                 ),
                                 const SizedBox(width: 8),
                                 ActionChip(
                                   avatar: const Icon(Icons.directions_boat_outlined, size: 16, color: AppColors.primary),
-                                  label: const Text('Barco', style: TextStyle(fontSize: 12)),
+                                  label: const Text('Barco', style: TextStyle(fontSize: AppConstants.fontSizeSmall)),
                                   onPressed: () {
                                     csvController.text = getTemplate('barco');
                                     updatePreview();
@@ -569,7 +569,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                 const SizedBox(width: 6),
                                 ActionChip(
                                   avatar: const Icon(Icons.directions_car_outlined, size: 16, color: AppColors.primary),
-                                  label: const Text('Auto', style: TextStyle(fontSize: 12)),
+                                  label: const Text('Auto', style: TextStyle(fontSize: AppConstants.fontSizeSmall)),
                                   onPressed: () {
                                     csvController.text = getTemplate('auto');
                                     updatePreview();
@@ -578,7 +578,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                 const SizedBox(width: 6),
                                 ActionChip(
                                   avatar: const Icon(Icons.business_outlined, size: 16, color: AppColors.primary),
-                                  label: const Text('Empresa', style: TextStyle(fontSize: 12)),
+                                  label: const Text('Empresa', style: TextStyle(fontSize: AppConstants.fontSizeSmall)),
                                   onPressed: () {
                                     csvController.text = getTemplate('empresa');
                                     updatePreview();
@@ -591,7 +591,10 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                             TextField(
                               controller: csvController,
                               maxLines: 5,
-                              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                              style: const TextStyle(
+                                fontFamily: AppConstants.fontFamilyBody,
+                                fontSize: AppConstants.fontSizeSmall,
+                              ),
                               decoration: const InputDecoration(
                                 labelText: 'Contenido CSV *',
                                 hintText: 'columna1,columna2,...\nvalor1,valor2,...',
@@ -606,7 +609,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                               children: [
                                 const Text(
                                   'Vista Previa de Importación:',
-                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                  style: TextStyle(fontSize: AppConstants.fontSizeBody, fontWeight: FontWeight.bold, color: AppColors.primary),
                                 ),
                                 if (parsedList.isNotEmpty)
                                   Container(
@@ -617,7 +620,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                     ),
                                     child: Text(
                                       '${parsedList.length} registros detectados',
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                      style: const TextStyle(fontSize: AppConstants.fontSizeSmall, fontWeight: FontWeight.bold, color: AppColors.primary),
                                     ),
                                   ),
                               ],
@@ -634,7 +637,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                   ? const Center(
                                       child: Text(
                                         'Ningún registro válido para importar.',
-                                        style: TextStyle(color: AppColors.outline, fontSize: 12),
+                                        style: TextStyle(color: AppColors.outline, fontSize: AppConstants.fontSizeSmall),
                                       ),
                                     )
                                   : SingleChildScrollView(
@@ -650,7 +653,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                             return DataColumn(
                                               label: Text(
                                                 header.toUpperCase(),
-                                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppColors.onSurface),
+                                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppConstants.fontSizeSmall, color: AppColors.onSurface),
                                               ),
                                             );
                                           }).toList(),
@@ -660,7 +663,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                                 return DataCell(
                                                   Text(
                                                     row[header]?.toString() ?? '',
-                                                    style: const TextStyle(fontSize: 11),
+                                                    style: const TextStyle(fontSize: AppConstants.fontSizeSmall),
                                                   ),
                                                 );
                                               }).toList(),
@@ -777,7 +780,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
           DialogButton(
             onPressed: () => Navigator.pop(context),
             color: AppColors.primary,
-            child: const Text("Entendido", style: TextStyle(color: Colors.white, fontSize: 16)),
+            child: const Text("Entendido", style: TextStyle(color: Colors.white, fontSize: AppConstants.fontSizeBody)),
           )
         ],
       ).show();
@@ -919,10 +922,10 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                   Text(
                                     editingRegistry == null ? 'Crear Nuevo Registro' : 'Editar Registro',
                                     style: const TextStyle(
-                                      fontSize: 18,
+                                      fontSize: AppConstants.fontSizeTitle,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.onSurface,
-                                      fontFamily: 'Inter',
+                                      fontFamily: AppConstants.fontFamilyHeading,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -931,7 +934,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                         ? 'Complete los campos para registrar un nuevo elemento'
                                         : 'Modifique la información del registro ID: ${editingRegistry.id}',
                                     style: const TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppConstants.fontSizeSmall,
                                       color: AppColors.onSurfaceVariant,
                                     ),
                                   ),
@@ -973,7 +976,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                         _message!,
                                         style: TextStyle(
                                           color: _isSuccess ? AppColors.primary : AppColors.onErrorContainer,
-                                          fontSize: 13,
+                                          fontSize: AppConstants.fontSizeBody,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -996,10 +999,10 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                     Text(
                                       'Campos del Registro',
                                       style: TextStyle(
-                                        fontSize: 14,
+                                        fontSize: AppConstants.fontSizeBody,
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.primary,
-                                        fontFamily: 'Inter',
+                                        fontFamily: AppConstants.fontFamilyHeading,
                                       ),
                                     ),
                                   ],
@@ -1025,7 +1028,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                                 child: const Center(
                                   child: Text(
                                     'No hay campos definidos. Use el botón superior para agregar campos.',
-                                    style: TextStyle(color: AppColors.onSurfaceVariant, fontSize: 13),
+                                    style: TextStyle(color: AppColors.onSurfaceVariant, fontSize: AppConstants.fontSizeBody),
                                   ),
                                 ),
                               )
@@ -1150,15 +1153,15 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
         isCloseButton: false,
         isOverlayTapDismiss: true,
         descStyle: const TextStyle(
-          fontSize: 14,
+          fontSize: AppConstants.fontSizeBody,
           color: AppColors.onSurfaceVariant,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyBody,
         ),
         titleStyle: const TextStyle(
-          fontSize: 18,
+          fontSize: AppConstants.fontSizeTitle,
           fontWeight: FontWeight.bold,
           color: AppColors.error,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyHeading,
         ),
         alertBorder: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConstants.radiusMd),
@@ -1176,9 +1179,9 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
             "Cancelar",
             style: TextStyle(
               color: AppColors.onSurfaceVariant,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -1206,9 +1209,9 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
             "Eliminar",
             style: TextStyle(
               color: AppColors.onPrimary,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.bold,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -1227,15 +1230,15 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
         isCloseButton: false,
         isOverlayTapDismiss: true,
         descStyle: const TextStyle(
-          fontSize: 14,
+          fontSize: AppConstants.fontSizeBody,
           color: AppColors.onSurfaceVariant,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyBody,
         ),
         titleStyle: const TextStyle(
-          fontSize: 18,
+          fontSize: AppConstants.fontSizeTitle,
           fontWeight: FontWeight.bold,
           color: AppColors.error,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyHeading,
         ),
         alertBorder: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConstants.radiusMd),
@@ -1253,9 +1256,9 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
             "Cancelar",
             style: TextStyle(
               color: AppColors.onSurfaceVariant,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -1283,9 +1286,9 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
             "Eliminar",
             style: TextStyle(
               color: AppColors.onPrimary,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.bold,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -1311,7 +1314,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
             Text(
               title,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppConstants.fontSizeSmall,
                 fontWeight: FontWeight.bold,
                 color: isEnabled ? AppColors.onSurface : AppColors.outline,
               ),
@@ -1351,7 +1354,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
             Expanded(
               child: Text(
                 '${user.nombre} ${user.apellido} (${user.cedula})',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                style: const TextStyle(fontSize: AppConstants.fontSizeBody, fontWeight: FontWeight.w500),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1364,7 +1367,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
       return _buildFilterCard(
         title: 'Usuario',
         icon: Icons.person_outline,
-        child: const Text('Cargando usuarios...', style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant)),
+        child: const Text('Cargando usuarios...', style: TextStyle(fontSize: AppConstants.fontSizeBody, color: AppColors.onSurfaceVariant)),
       );
     }
 
@@ -1375,13 +1378,13 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
         child: DropdownButton<String>(
           value: usersList.any((u) => u.id == _selectedUserIdForAdmin) ? _selectedUserIdForAdmin : null,
           isExpanded: true,
-          hint: const Text('Seleccione un usuario', style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant)),
+          hint: const Text('Seleccione un usuario', style: TextStyle(fontSize: AppConstants.fontSizeBody, color: AppColors.onSurfaceVariant)),
           items: usersList.map((u) {
             return DropdownMenuItem<String>(
               value: u.id,
               child: Text(
                 '${u.fullName} (${u.cedula})',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: AppConstants.fontSizeBody),
                 overflow: TextOverflow.ellipsis,
               ),
             );
@@ -1412,11 +1415,11 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
             _selectedUserIdForAdmin == null
                 ? 'Seleccione usuario'
                 : (_typePlcController.isLoading ? 'Cargando tipos...' : 'Sin tipos registrados'),
-            style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            style: const TextStyle(fontSize: AppConstants.fontSizeBody, color: AppColors.onSurfaceVariant),
           ),
           hint: Text(
             tipos.isEmpty ? 'Sin tipos registrados' : 'Seleccione Tipo',
-            style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            style: const TextStyle(fontSize: AppConstants.fontSizeBody, color: AppColors.onSurfaceVariant),
           ),
           items: isEnabled
               ? tipos.map((t) {
@@ -1429,7 +1432,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                         Expanded(
                           child: Text(
                             '${t.nombre} (${t.displayTipo})',
-                            style: const TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: AppConstants.fontSizeBody),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -1466,11 +1469,11 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
             _selectedTipoId == null
                 ? 'Seleccione tipo primero'
                 : 'Sin PLCs en este tipo',
-            style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            style: const TextStyle(fontSize: AppConstants.fontSizeBody, color: AppColors.onSurfaceVariant),
           ),
           hint: Text(
             availablePlcs.isEmpty ? 'Sin PLCs en este tipo' : 'Seleccione PLC',
-            style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            style: const TextStyle(fontSize: AppConstants.fontSizeBody, color: AppColors.onSurfaceVariant),
           ),
           items: isEnabled
               ? availablePlcs.map((p) {
@@ -1483,7 +1486,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                         Expanded(
                           child: Text(
                             '${p.nombre} (${p.ubicacion})',
-                            style: const TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: AppConstants.fontSizeBody),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -1529,15 +1532,16 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                     const Text(
                       'GESTIÓN DE REGISTROS',
                       style: TextStyle(
-                        fontSize: 20,
+                        fontSize: AppConstants.fontSizeDisplay,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
+                        fontFamily: AppConstants.fontFamilyHeading,
                       ),
                     ),
                     const SizedBox(height: 4),
                     const Text('Visualización de registros',
                       style: TextStyle(
-                        fontSize: 14, color: AppColors.onSurfaceVariant,
+                        fontSize: AppConstants.fontSizeBody, color: AppColors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -1694,7 +1698,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                     style: const TextStyle(
                       color: AppColors.onErrorContainer,
                       fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                      fontSize: AppConstants.fontSizeBody,
                     ),
                   ),
                   ElevatedButton.icon(
@@ -1746,7 +1750,7 @@ class _RegistryManagementPageState extends State<RegistryManagementPage> {
                       SizedBox(height: 12),
                       Text(
                         'Seleccione un PLC en los filtros superiores para visualizar sus registros.',
-                        style: TextStyle(color: AppColors.onSurfaceVariant, fontSize: 14),
+                        style: TextStyle(color: AppColors.onSurfaceVariant, fontSize: AppConstants.fontSizeBody),
                       ),
                     ],
                   ),

@@ -118,10 +118,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Text(
                                 AppConstants.appName,
                                 style: TextStyle(
-                                  fontSize: 28,
+                                  fontSize: AppConstants.fontSizeDisplay,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.primary,
                                   letterSpacing: -0.5,
+                                  fontFamily: AppConstants.fontFamilyHeading,
                                 ),
                               ),
                             ),
@@ -131,7 +132,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 'Bienvenido, inicie sesión para acceder a los detalles de sus datos.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: AppConstants.fontSizeBody,
                                   color: AppColors.onSurfaceVariant,
                                 ),
                               ),
@@ -154,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         _errorMessage!,
                                         style: const TextStyle(
                                           color: AppColors.onErrorContainer,
-                                          fontSize: 12,
+                                          fontSize: AppConstants.fontSizeSmall,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -169,7 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const Text(
                               'Cédula de Identidad',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppConstants.fontSizeSmall,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.onSurface,
                               ),
@@ -199,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 const Text(
                                   'Contraseña',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppConstants.fontSizeSmall,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.onSurface,
                                   ),
@@ -213,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   child: const Text(
                                     '¿Olvidó su contraseña?',
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: AppConstants.fontSizeSmall,
                                       fontWeight: FontWeight.w500,
                                       color: AppColors.secondary,
                                     ),
@@ -292,7 +293,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Text(
                                   AppConstants.appName,
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: AppConstants.fontSizeSmall,
                                     color: AppColors.onSurfaceVariant,
                                   ),
                                 ),

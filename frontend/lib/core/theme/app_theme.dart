@@ -20,7 +20,69 @@ class AppTheme {
         outlineVariant: AppColors.outlineVariant,
       ),
       scaffoldBackgroundColor: AppColors.background,
-      fontFamily: 'Inter',
+      fontFamily: AppConstants.fontFamilyBody,
+      textTheme: const TextTheme(
+        displayLarge: TextStyle(
+          fontFamily: AppConstants.fontFamilyHeading,
+          fontSize: AppConstants.fontSizeDisplay,
+        ),
+        displayMedium: TextStyle(
+          fontFamily: AppConstants.fontFamilyHeading,
+          fontSize: AppConstants.fontSizeDisplay,
+        ),
+        displaySmall: TextStyle(
+          fontFamily: AppConstants.fontFamilyHeading,
+          fontSize: AppConstants.fontSizeDisplay,
+        ),
+        headlineLarge: TextStyle(
+          fontFamily: AppConstants.fontFamilyHeading,
+          fontSize: AppConstants.fontSizeDisplay,
+        ),
+        headlineMedium: TextStyle(
+          fontFamily: AppConstants.fontFamilyHeading,
+          fontSize: AppConstants.fontSizeDisplay,
+        ),
+        headlineSmall: TextStyle(
+          fontFamily: AppConstants.fontFamilyHeading,
+          fontSize: AppConstants.fontSizeTitle,
+        ),
+        titleLarge: TextStyle(
+          fontFamily: AppConstants.fontFamilyHeading,
+          fontSize: AppConstants.fontSizeTitle,
+        ),
+        titleMedium: TextStyle(
+          fontFamily: AppConstants.fontFamilyHeading,
+          fontSize: AppConstants.fontSizeTitle,
+        ),
+        titleSmall: TextStyle(
+          fontFamily: AppConstants.fontFamilyBody,
+          fontSize: AppConstants.fontSizeBody,
+        ),
+        bodyLarge: TextStyle(
+          fontFamily: AppConstants.fontFamilyBody,
+          fontSize: AppConstants.fontSizeBody,
+        ),
+        bodyMedium: TextStyle(
+          fontFamily: AppConstants.fontFamilyBody,
+          fontSize: AppConstants.fontSizeBody,
+        ),
+        bodySmall: TextStyle(
+          fontFamily: AppConstants.fontFamilyBody,
+          fontSize: AppConstants.fontSizeSmall,
+        ),
+        labelLarge: TextStyle(
+          fontFamily: AppConstants.fontFamilyBody,
+          fontSize: AppConstants.fontSizeBody,
+        ),
+        labelMedium: TextStyle(
+          fontFamily: AppConstants.fontFamilyBody,
+          fontSize: AppConstants.fontSizeSmall,
+        ),
+        labelSmall: TextStyle(
+          fontFamily: AppConstants.fontFamilyBody,
+          fontSize: AppConstants.fontSizeSmall,
+        ),
+      ),
       
       // Barra superior (TopAppBar)
       appBarTheme: const AppBarTheme(
@@ -30,9 +92,9 @@ class AppTheme {
         iconTheme: IconThemeData(color: AppColors.onSurfaceVariant),
         titleTextStyle: TextStyle(
           color: AppColors.primary,
-          fontSize: 20,
+          fontSize: AppConstants.fontSizeTitle,
           fontWeight: FontWeight.bold,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyHeading,
         ),
       ),
       
@@ -43,12 +105,14 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         hintStyle: const TextStyle(
           color: Color(0x8045464D), // Opacidad del 50% para el marcador de posición
-          fontSize: 14,
+          fontSize: AppConstants.fontSizeBody,
+          fontFamily: AppConstants.fontFamilyBody,
         ),
         labelStyle: const TextStyle(
           color: AppColors.onSurfaceVariant,
-          fontSize: 12,
+          fontSize: AppConstants.fontSizeSmall,
           fontWeight: FontWeight.w600,
+          fontFamily: AppConstants.fontFamilyBody,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppConstants.radiusSm),
@@ -83,10 +147,10 @@ class AppTheme {
             borderRadius: BorderRadius.circular(AppConstants.radiusSm),
           ),
           textStyle: const TextStyle(
-            fontSize: 12,
+            fontSize: AppConstants.fontSizeBody,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.05,
-            fontFamily: 'Inter',
+            fontFamily: AppConstants.fontFamilyBody,
           ),
         ),
       ),
@@ -101,10 +165,10 @@ class AppTheme {
             borderRadius: BorderRadius.circular(AppConstants.radiusMd),
           ),
           textStyle: const TextStyle(
-            fontSize: 12,
+            fontSize: AppConstants.fontSizeBody,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.05,
-            fontFamily: 'Inter',
+            fontFamily: AppConstants.fontFamilyBody,
           ),
         ),
       ),

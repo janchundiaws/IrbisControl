@@ -45,19 +45,19 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                     Text(
                       'ESCRITORIO',
                       style: TextStyle(
-                        fontSize: 20,
+                        fontSize: AppConstants.fontSizeDisplay,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyHeading,
                       ),
                     ),
                     SizedBox(height: 4),
                     Text(
                       'Monitoreo de métricas clave y actividad del sistema.',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppConstants.fontSizeBody,
                         color: AppColors.onSurfaceVariant,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyBody,
                       ),
                     ),
                   ],
@@ -330,18 +330,18 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                     Text(
                       title,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: AppConstants.fontSizeBody,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyHeading,
                       ),
                     ),
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: AppConstants.fontSizeSmall,
                         color: AppColors.onSurfaceVariant,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyBody,
                       ),
                     ),
                   ],
@@ -388,7 +388,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: AppConstants.fontSizeSmall,
                   fontWeight: FontWeight.w600,
                   color: AppColors.onSurfaceVariant,
                   letterSpacing: 0.8,
@@ -408,10 +408,10 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
           Text(
             value,
             style: TextStyle(
-              fontSize: 22,
+              fontSize: AppConstants.fontSizeDisplay,
               fontWeight: FontWeight.bold,
               color: color,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyHeading,
             ),
           ),
           const SizedBox(height: 8),
@@ -426,7 +426,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                 child: Text(
                   trend,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppConstants.fontSizeSmall,
                     fontWeight: FontWeight.bold,
                     color: trendPositive ? const Color(0xFF059669) : AppColors.error,
                   ),
@@ -436,7 +436,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
               Expanded(
                 child: Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 11, color: AppColors.outline),
+                  style: const TextStyle(fontSize: AppConstants.fontSizeSmall, color: AppColors.outline),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -484,7 +484,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
               const Text(
                 'ESTADO DE DISPOSITIVOS',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppConstants.fontSizeSmall,
                   fontWeight: FontWeight.w600,
                   color: AppColors.onSurfaceVariant,
                   letterSpacing: 0.8,
@@ -514,17 +514,17 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
               Text(
                 '$buenStr/$totalStr',
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: AppConstants.fontSizeDisplay,
                   fontWeight: FontWeight.bold,
                   color: kpiColor,
-                  fontFamily: 'Inter',
+                  fontFamily: AppConstants.fontFamilyHeading,
                 ),
               ),
               const SizedBox(width: 8),
               const Text(
                 'operativos',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppConstants.fontSizeSmall,
                   fontWeight: FontWeight.w500,
                   color: AppColors.outline,
                 ),
@@ -609,16 +609,16 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
         Text(
           '$count ',
           style: TextStyle(
-            fontSize: 11,
+            fontSize: AppConstants.fontSizeSmall,
             fontWeight: FontWeight.bold,
             color: color,
-            fontFamily: 'Inter',
+            fontFamily: AppConstants.fontFamilyBody,
           ),
         ),
         Text(
           label,
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: AppConstants.fontSizeSmall,
             fontWeight: FontWeight.w500,
             color: AppColors.onSurfaceVariant,
           ),
@@ -667,7 +667,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                             child: Text(
                               'ESTADO DE DESCONEXIÓN',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppConstants.fontSizeSmall,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.onSurfaceVariant,
                                 letterSpacing: 0.8,
@@ -686,7 +686,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                               child: Text(
                                 '$totalTipos tipos',
                                 style: const TextStyle(
-                                  fontSize: 10,
+                                  fontSize: AppConstants.fontSizeSmall,
                                   fontWeight: FontWeight.w600,
                                   color: kpiColor,
                                 ),
@@ -718,10 +718,10 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                   const Text(
                     '0%',
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: AppConstants.fontSizeDisplay,
                       fontWeight: FontWeight.bold,
                       color: kpiColor,
-                      fontFamily: 'Inter',
+                      fontFamily: AppConstants.fontFamilyHeading,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -736,7 +736,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                         child: const Text(
                           '0 tipos',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: AppConstants.fontSizeSmall,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF059669),
                           ),
@@ -746,7 +746,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                       const Expanded(
                         child: Text(
                           'sin desconexión registrada',
-                          style: TextStyle(fontSize: 11, color: AppColors.outline),
+                          style: TextStyle(fontSize: AppConstants.fontSizeSmall, color: AppColors.outline),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -768,10 +768,10 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                             Text(
                               pctStr,
                               style: const TextStyle(
-                                fontSize: 22,
+                                fontSize: AppConstants.fontSizeDisplay,
                                 fontWeight: FontWeight.bold,
                                 color: kpiColor,
-                                fontFamily: 'Inter',
+                                fontFamily: AppConstants.fontFamilyHeading,
                               ),
                             ),
                             Flexible(
@@ -788,7 +788,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                                 child: Text(
                                   tipoName,
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: AppConstants.fontSizeSmall,
                                     fontWeight: FontWeight.w600,
                                     color: kpiColor,
                                   ),
@@ -813,7 +813,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                         const SizedBox(height: 5),
                         const Text(
                           'mayor afectación por tipo',
-                          style: TextStyle(fontSize: 11, color: AppColors.outline),
+                          style: TextStyle(fontSize: AppConstants.fontSizeSmall, color: AppColors.outline),
                         ),
                       ],
                     );
@@ -863,7 +863,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                                   child: Text(
                                     tipo,
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: AppConstants.fontSizeSmall,
                                       fontWeight: isHighest ? FontWeight.bold : FontWeight.w500,
                                       color: AppColors.onSurface,
                                     ),
@@ -876,10 +876,10 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                               Text(
                                 pctStr,
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: AppConstants.fontSizeSmall,
                                   fontWeight: FontWeight.bold,
                                   color: isHighest ? kpiColor : AppColors.onSurfaceVariant,
-                                  fontFamily: 'Inter',
+                                  fontFamily: AppConstants.fontFamilyBody,
                                 ),
                               ),
                             ],
@@ -924,11 +924,15 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                   children: [
                     Text(
                       'Estado de Desconexión',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: AppConstants.fontSizeTitle,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: AppConstants.fontFamilyHeading,
+                      ),
                     ),
                     Text(
                       'Porcentaje de desconexión por tipo de PLC',
-                      style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                      style: TextStyle(fontSize: AppConstants.fontSizeSmall, color: AppColors.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -957,7 +961,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                           child: Text(
                             tipo,
                             style: const TextStyle(
-                              fontSize: 13,
+                              fontSize: AppConstants.fontSizeBody,
                               fontWeight: FontWeight.w600,
                               color: AppColors.onSurface,
                             ),
@@ -973,7 +977,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                           child: Text(
                             pctStr,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: AppConstants.fontSizeSmall,
                               fontWeight: FontWeight.bold,
                               color: kpiColor,
                             ),
@@ -1045,7 +1049,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: AppConstants.fontSizeBody,
                     color: AppColors.onSurface,
                   ),
                 ),
@@ -1053,7 +1057,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                 Text(
                   time,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: AppConstants.fontSizeSmall,
                     color: AppColors.onSurfaceVariant,
                   ),
                 ),
@@ -1073,7 +1077,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                 actionText,
                 style: const TextStyle(
                   color: AppColors.secondary,
-                  fontSize: 12,
+                  fontSize: AppConstants.fontSizeSmall,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1114,11 +1118,11 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                       SizedBox(width: 8),
                       Text(
                         'Estado de Controladores PLC',
-                        style: const TextStyle(
-                          fontSize: 14,
+                        style: TextStyle(
+                          fontSize: AppConstants.fontSizeBody,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
-                          fontFamily: 'Inter',
+                          fontFamily: AppConstants.fontFamilyHeading,
                         ),
                       ),
                     ],
@@ -1146,7 +1150,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                       const SizedBox(height: 8),
                       Text(
                         error,
-                        style: const TextStyle(color: AppColors.error, fontSize: 13),
+                        style: const TextStyle(color: AppColors.error, fontSize: AppConstants.fontSizeBody),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 12),
@@ -1229,7 +1233,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                             child: Text(
                               status,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppConstants.fontSizeSmall,
                                 fontWeight: FontWeight.bold,
                                 color: statusColor,
                               ),
@@ -1291,7 +1295,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppConstants.fontSizeSmall,
               fontWeight: FontWeight.w600,
               color: badgeColor,
             ),

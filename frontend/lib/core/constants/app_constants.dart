@@ -24,6 +24,16 @@ class AppConstants {
   // Nombres de la aplicacion
   static const String appName = 'Irbis Control';
 
+  // Tipografías profesionales de la aplicación (solo dos estilos)
+  static const String fontFamilyHeading = 'Plus Jakarta Sans';
+  static const String fontFamilyBody = 'Inter';
+
+  // Escala tipográfica estandarizada (máximo 4 tamaños según contexto)
+  static const double fontSizeSmall = 12.0;   // Etiquetas, badges, chips, metadatos y subtítulos compactos
+  static const double fontSizeBody = 14.0;    // Cuerpo general, tablas, inputs, botones y navegación
+  static const double fontSizeTitle = 18.0;   // Títulos de modales, alertas, secciones y AppBar
+  static const double fontSizeDisplay = 22.0; // Títulos principales de pantalla, marca y métricas KPI
+
   //cantidad por defecto de paginacion
   static const int defaultPageSize = 10;
   

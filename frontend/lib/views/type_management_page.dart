@@ -309,17 +309,17 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                                   Text(
                                     isEditing ? 'Editar Tipo de Operación' : 'Nuevo Tipo de Operación',
                                     style: const TextStyle(
-                                      fontSize: 18,
+                                      fontSize: AppConstants.fontSizeTitle,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.onSurface,
-                                      fontFamily: 'Inter',
+                                      fontFamily: AppConstants.fontFamilyHeading,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     'Para: ${targetUser.fullName} (${targetUser.cedula})',
                                     style: const TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppConstants.fontSizeSmall,
                                       color: AppColors.onSurfaceVariant,
                                     ),
                                     maxLines: 1,
@@ -348,7 +348,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                               const Text(
                                 'Categoría del Tipo *',
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: AppConstants.fontSizeBody,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.onSurface,
                                 ),
@@ -592,17 +592,17 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                                   Text(
                                     isEditing ? 'Editar Controlador PLC' : 'Nuevo Controlador PLC',
                                     style: const TextStyle(
-                                      fontSize: 18,
+                                      fontSize: AppConstants.fontSizeTitle,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.onSurface,
-                                      fontFamily: 'Inter',
+                                      fontFamily: AppConstants.fontFamilyHeading,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     'Para: ${targetUser.fullName} (${targetUser.cedula})',
                                     style: const TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppConstants.fontSizeSmall,
                                       color: AppColors.onSurfaceVariant,
                                     ),
                                     maxLines: 1,
@@ -630,7 +630,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                               const Text(
                                 'Tipo de Operación Asociado *',
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: AppConstants.fontSizeBody,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.onSurface,
                                 ),
@@ -651,7 +651,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                                         const SizedBox(width: 8),
                                         Text(
                                           '${tipo.nombre} (${tipo.displayTipo})',
-                                          style: const TextStyle(fontSize: 14),
+                                          style: const TextStyle(fontSize: AppConstants.fontSizeBody),
                                         ),
                                       ],
                                     ),
@@ -807,15 +807,15 @@ class _TypeManagementPageState extends State<TypeManagementPage>
         isCloseButton: false,
         isOverlayTapDismiss: true,
         descStyle: const TextStyle(
-          fontSize: 14,
+          fontSize: AppConstants.fontSizeBody,
           color: AppColors.onSurfaceVariant,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyBody,
         ),
         titleStyle: const TextStyle(
-          fontSize: 18,
+          fontSize: AppConstants.fontSizeTitle,
           fontWeight: FontWeight.bold,
           color: AppColors.primary,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyHeading,
         ),
         alertBorder: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConstants.radiusMd),
@@ -833,9 +833,9 @@ class _TypeManagementPageState extends State<TypeManagementPage>
             "Cerrar",
             style: TextStyle(
               color: AppColors.onSurfaceVariant,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -850,9 +850,9 @@ class _TypeManagementPageState extends State<TypeManagementPage>
             "Crear Tipo Ahora",
             style: TextStyle(
               color: AppColors.onPrimary,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -879,15 +879,15 @@ class _TypeManagementPageState extends State<TypeManagementPage>
         isCloseButton: false,
         isOverlayTapDismiss: true,
         descStyle: const TextStyle(
-          fontSize: 14,
+          fontSize: AppConstants.fontSizeBody,
           color: AppColors.onSurfaceVariant,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyBody,
         ),
         titleStyle: const TextStyle(
-          fontSize: 18,
+          fontSize: AppConstants.fontSizeTitle,
           fontWeight: FontWeight.bold,
           color: AppColors.error,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyHeading,
         ),
         alertBorder: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConstants.radiusMd),
@@ -905,9 +905,9 @@ class _TypeManagementPageState extends State<TypeManagementPage>
             "Cancelar",
             style: TextStyle(
               color: AppColors.onSurfaceVariant,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -929,9 +929,9 @@ class _TypeManagementPageState extends State<TypeManagementPage>
             "Eliminar",
             style: TextStyle(
               color: AppColors.onPrimary,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -950,15 +950,15 @@ class _TypeManagementPageState extends State<TypeManagementPage>
         isCloseButton: false,
         isOverlayTapDismiss: true,
         descStyle: const TextStyle(
-          fontSize: 14,
+          fontSize: AppConstants.fontSizeBody,
           color: AppColors.onSurfaceVariant,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyBody,
         ),
         titleStyle: const TextStyle(
-          fontSize: 18,
+          fontSize: AppConstants.fontSizeTitle,
           fontWeight: FontWeight.bold,
           color: AppColors.error,
-          fontFamily: 'Inter',
+          fontFamily: AppConstants.fontFamilyHeading,
         ),
         alertBorder: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConstants.radiusMd),
@@ -976,9 +976,9 @@ class _TypeManagementPageState extends State<TypeManagementPage>
             "Cancelar",
             style: TextStyle(
               color: AppColors.onSurfaceVariant,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -1000,9 +1000,9 @@ class _TypeManagementPageState extends State<TypeManagementPage>
             "Eliminar",
             style: TextStyle(
               color: AppColors.onPrimary,
-              fontSize: 14,
+              fontSize: AppConstants.fontSizeBody,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyBody,
             ),
           ),
         ),
@@ -1040,16 +1040,17 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                           ? 'GESTIÓN DE TIPOS Y PLC'
                           : 'GESTIÓN DE TIPOS Y PLC - ${_categoryDisplayLabel.toUpperCase()}',
                       style: const TextStyle(
-                        fontSize: 20,
+                        fontSize: AppConstants.fontSizeDisplay,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
+                        fontFamily: AppConstants.fontFamilyHeading,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Configuración de tipos de operación y controladores asignados a ${targetUser.fullName}',
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: AppConstants.fontSizeBody,
                         color: AppColors.onSurfaceVariant,
                       ),
                     ),
@@ -1100,7 +1101,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                   const SizedBox(width: 12),
                   const Text(
                     'Gestionar unidades de:',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppConstants.fontSizeBody),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -1109,7 +1110,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                       builder: (context, _) {
                         final usersList = _authController.users;
                         if (usersList.isEmpty) {
-                          return const Text('Cargando usuarios...',style: TextStyle(fontSize: 13),);
+                          return const Text('Cargando usuarios...',style: TextStyle(fontSize: AppConstants.fontSizeBody),);
                         }
 
                         final hasSelected = usersList.any((u) => u.id == _selectedUserIdForAdmin);
@@ -1124,7 +1125,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                             items: usersList.map((u) {
                               return DropdownMenuItem<String>(
                                 value: u.id,
-                                child: Text('${u.fullName} - ${u.cedula}', style: TextStyle(fontSize: 13),),
+                                child: Text('${u.fullName} - ${u.cedula}', style: TextStyle(fontSize: AppConstants.fontSizeBody),),
                               );
                             }).toList(),
                             onChanged: (val) {
@@ -1165,7 +1166,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                   ),
                   labelColor: AppColors.onPrimary,
                   unselectedLabelColor: AppColors.onSurfaceVariant,
-                  labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppConstants.fontSizeBody),
                   tabs: [
                     Tab(
                       child: Row(
@@ -1488,15 +1489,16 @@ class _TypeManagementPageState extends State<TypeManagementPage>
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: AppConstants.fontSizeDisplay,
                     fontWeight: FontWeight.bold,
                     color: color,
+                    fontFamily: AppConstants.fontFamilyHeading,
                   ),
                 ),
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: AppConstants.fontSizeSmall,
                     color: AppColors.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1542,7 +1544,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
             Text(
               title,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppConstants.fontSizeSmall,
                 fontWeight: selected ? FontWeight.bold : FontWeight.w500,
                 color: selected ? AppColors.primary : AppColors.onSurface,
               ),
@@ -1583,7 +1585,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppConstants.fontSizeSmall,
               fontWeight: FontWeight.w600,
               color: badgeColor,
             ),
@@ -1613,7 +1615,7 @@ class _TypeManagementPageState extends State<TypeManagementPage>
           const SizedBox(height: 12),
           Text(
             title,
-            style: const TextStyle(color: AppColors.onSurfaceVariant, fontSize: 14),
+            style: const TextStyle(color: AppColors.onSurfaceVariant, fontSize: AppConstants.fontSizeBody),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
@@ -1690,7 +1692,7 @@ class _TiposDataTableSource extends DataTableSource {
         DataCell(
           Text(
             t.nombre,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppConstants.fontSizeBody),
           ),
         ),
         DataCell(
@@ -1718,7 +1720,7 @@ class _TiposDataTableSource extends DataTableSource {
                     '$plcsCount PLC${plcsCount == 1 ? '' : 's'}',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      fontSize: AppConstants.fontSizeSmall,
                       color: plcsCount > 0 ? AppColors.primary : AppColors.onSurfaceVariant,
                     ),
                   ),
@@ -1816,7 +1818,12 @@ class _PlcsDataTableSource extends DataTableSource {
               const SizedBox(width: 6),
               Text(
                 p.id.length > 8 ? '${p.id.substring(0, 8)}...' :p.id,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                style: const TextStyle(
+                  fontFamily: AppConstants.fontFamilyBody,
+                  fontSize: AppConstants.fontSizeSmall,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.3,
+                ),
               ),
             ],
           ),
@@ -1824,7 +1831,7 @@ class _PlcsDataTableSource extends DataTableSource {
         DataCell(
           Text(
             p.nombre,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppConstants.fontSizeBody),
           ),
         ),
         DataCell(

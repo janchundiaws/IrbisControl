@@ -100,16 +100,16 @@ class _UserManagementPageState extends State<UserManagementPage> {
                                 const Text(
                                   'Editar Usuario',
                                   style: TextStyle(
-                                    fontSize: 18,
+                                    fontSize: AppConstants.fontSizeTitle,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.onSurface,
-                                    fontFamily: 'Inter',
+                                    fontFamily: AppConstants.fontFamilyHeading,
                                   ),
                                 ),
                                 Text(
                                   '${user.nombre} ${user.apellido} • ID: ${user.cedula}',
                                   style: const TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppConstants.fontSizeSmall,
                                     color: AppColors.onSurfaceVariant,
                                   ),
                                 ),
@@ -142,10 +142,10 @@ class _UserManagementPageState extends State<UserManagementPage> {
                                   Text(
                                     'Datos Personales',
                                     style: TextStyle(
-                                      fontSize: 14,
+                                      fontSize: AppConstants.fontSizeBody,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.primary,
-                                      fontFamily: 'Inter',
+                                      fontFamily: AppConstants.fontFamilyHeading,
                                     ),
                                   ),
                                 ],
@@ -258,10 +258,10 @@ class _UserManagementPageState extends State<UserManagementPage> {
                                   Text(
                                     'Seguridad y Permisos',
                                     style: TextStyle(
-                                      fontSize: 14,
+                                      fontSize: AppConstants.fontSizeBody,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.primary,
-                                      fontFamily: 'Inter',
+                                      fontFamily: AppConstants.fontFamilyHeading,
                                     ),
                                   ),
                                 ],
@@ -341,7 +341,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
                                                   const Text(
                                                     'Estado del Usuario',
                                                     style: TextStyle(
-                                                      fontSize: 13,
+                                                      fontSize: AppConstants.fontSizeBody,
                                                       fontWeight: FontWeight.w600,
                                                       color: AppColors.onSurface,
                                                     ),
@@ -349,7 +349,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
                                                   Text(
                                                     isActive ? 'Activo y habilitado' : 'Inactivo / bloqueado',
                                                     style: TextStyle(
-                                                      fontSize: 11,
+                                                      fontSize: AppConstants.fontSizeSmall,
                                                       color: isActive ? AppColors.success : AppColors.onSurfaceVariant,
                                                     ),
                                                   ),
@@ -402,7 +402,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
                                             const Text(
                                               'Estado del Usuario',
                                               style: TextStyle(
-                                                fontSize: 13,
+                                                fontSize: AppConstants.fontSizeBody,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.onSurface,
                                               ),
@@ -410,7 +410,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
                                             Text(
                                               isActive ? 'Activo y habilitado' : 'Inactivo / bloqueado',
                                               style: TextStyle(
-                                                fontSize: 11,
+                                                fontSize: AppConstants.fontSizeSmall,
                                                 color: isActive ? AppColors.success : AppColors.onSurfaceVariant,
                                               ),
                                             ),
@@ -524,12 +524,17 @@ class _UserManagementPageState extends State<UserManagementPage> {
                   children: [
                     Text(
                       'GESTIÓN DE USUARIOS',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primary),
+                      style: TextStyle(
+                        fontSize: AppConstants.fontSizeDisplay,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                        fontFamily: AppConstants.fontFamilyHeading,
+                      ),
                     ),
                     SizedBox(height: 4),
                     Text(
                       'Visualice y administre los usuarios registrados en el sistema.',
-                      style: TextStyle(fontSize: 14, color: AppColors.onSurfaceVariant),
+                      style: TextStyle(fontSize: AppConstants.fontSizeBody, color: AppColors.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -661,7 +666,11 @@ class _PasswordCellState extends State<_PasswordCell> {
           child: Text(
             _obscured ? '••••••••••••••••' : pwd,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontFamily: 'Courier', fontSize: 12),
+            style: const TextStyle(
+              fontFamily: AppConstants.fontFamilyBody,
+              fontSize: AppConstants.fontSizeSmall,
+              letterSpacing: 0.5,
+            ),
           ),
         ),
         const SizedBox(width: 4),
@@ -723,7 +732,7 @@ class _UserDataTableSource extends DataTableSource {
             user.activo ? 'Activo' : 'Inactivo',
             style: TextStyle(
               color: user.activo ? const Color(0xFF166534) : AppColors.onErrorContainer,
-              fontSize: 10,
+              fontSize: AppConstants.fontSizeSmall,
               fontWeight: FontWeight.bold,
             ),
           ),

@@ -62,18 +62,18 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
                     Text(
                       'Reportes Visuales y Telemetría',
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: AppConstants.fontSizeTitle,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyHeading,
                       ),
                     ),
                     Text(
                       'Análisis de datos operativos generados con package_reports',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppConstants.fontSizeSmall,
                         color: AppColors.onSurfaceVariant,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyBody,
                       ),
                     ),
                   ],
@@ -110,19 +110,19 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
               Text(
                 'RESUMEN OPERATIVO',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: AppConstants.fontSizeDisplay,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
-                  fontFamily: 'Inter',
+                  fontFamily: AppConstants.fontFamilyHeading,
                 ),
               ),
               SizedBox(height: 4),
               Text(
                 'Monitoreo gráfico integral de controladores, consumo y eventos del sistema.',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppConstants.fontSizeBody,
                   color: AppColors.onSurfaceVariant,
-                  fontFamily: 'Inter',
+                  fontFamily: AppConstants.fontFamilyBody,
                 ),
               ),
             ],
@@ -157,7 +157,7 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
                   child: Text(
                     period,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppConstants.fontSizeSmall,
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                       color: isSelected ? AppColors.onPrimary : AppColors.onSurfaceVariant,
                     ),
@@ -283,7 +283,7 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: AppConstants.fontSizeSmall,
                   fontWeight: FontWeight.w600,
                   color: AppColors.onSurfaceVariant,
                   letterSpacing: 0.8,
@@ -303,10 +303,10 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
           Text(
             value,
             style: TextStyle(
-              fontSize: 22,
+              fontSize: AppConstants.fontSizeDisplay,
               fontWeight: FontWeight.bold,
               color: color,
-              fontFamily: 'Inter',
+              fontFamily: AppConstants.fontFamilyHeading,
             ),
           ),
           const SizedBox(height: 8),
@@ -321,7 +321,7 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
                 child: Text(
                   trend,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppConstants.fontSizeSmall,
                     fontWeight: FontWeight.bold,
                     color: trendPositive ? const Color(0xFF059669) : AppColors.error,
                   ),
@@ -331,7 +331,7 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
               Expanded(
                 child: Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 11, color: AppColors.outline),
+                  style: const TextStyle(fontSize: AppConstants.fontSizeSmall, color: AppColors.outline),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -523,18 +523,18 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
                     Text(
                       title,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: AppConstants.fontSizeBody,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyHeading,
                       ),
                     ),
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: AppConstants.fontSizeSmall,
                         color: AppColors.onSurfaceVariant,
-                        fontFamily: 'Inter',
+                        fontFamily: AppConstants.fontFamilyBody,
                       ),
                     ),
                   ],
@@ -586,12 +586,12 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
                       SizedBox(width: 8),
                       Text(
                         'Estado de Controladores PLC',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                        fontFamily: 'Inter',
-                      ),
+                        style: TextStyle(
+                          fontSize: AppConstants.fontSizeBody,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                          fontFamily: AppConstants.fontFamilyHeading,
+                        ),
                       ),
                     ],
                   ),
@@ -626,7 +626,7 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
                             const SizedBox(width: 6),
                             Text(
                               'Online ${devices.length}/${devices.length}',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                              style: const TextStyle(fontSize: AppConstants.fontSizeSmall, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
                             ),
                           ],
                         ),
@@ -656,7 +656,7 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
                       const SizedBox(height: 8),
                       Text(
                         error,
-                        style: const TextStyle(color: AppColors.error, fontSize: 13),
+                        style: const TextStyle(color: AppColors.error, fontSize: AppConstants.fontSizeBody),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 12),
@@ -739,7 +739,7 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
                             child: Text(
                               status,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppConstants.fontSizeSmall,
                                 fontWeight: FontWeight.bold,
                                 color: statusColor,
                               ),
@@ -801,7 +801,7 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppConstants.fontSizeSmall,
               fontWeight: FontWeight.w600,
               color: badgeColor,
             ),
