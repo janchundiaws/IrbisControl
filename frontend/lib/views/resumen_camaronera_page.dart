@@ -6,26 +6,53 @@ import 'package:package_reports/report_module/charts/chart_data.dart';
 import 'package:package_reports/report_module/charts/charts.dart';
 import 'package:frontend/controllers/dashboard_controller.dart';
 
-class ResumenPage extends StatefulWidget {
+class ResumenCamaroneraPage extends StatefulWidget {
   final VoidCallback onAddUserPressed;
+  final String? selectedCategory;
 
-  const ResumenPage({
+  const ResumenCamaroneraPage({
     super.key,
     required this.onAddUserPressed,
+    this.selectedCategory,
   });
 
   @override
-  State<ResumenPage> createState() => _ResumenPageState();
+  State<ResumenCamaroneraPage> createState() => _ResumenCamaroneraPageState();
 }
 
-class _ResumenPageState extends State<ResumenPage> with Charts {
+class _ResumenCamaroneraPageState extends State<ResumenCamaroneraPage> with Charts {
   final _dashboardController = DashboardController();
   String _selectedPeriod = 'Mensual'; // 'Semanal', 'Mensual', 'Anual'
+  String? _selectedCategory;
 
   @override
   void initState() {
     super.initState();
+    _selectedCategory = widget.selectedCategory;
     _dashboardController.fetchDashboardControl();
+  }
+
+  @override
+  void didUpdateWidget(covariant ResumenCamaroneraPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedCategory != widget.selectedCategory) {
+      setState(() {
+        _selectedCategory = widget.selectedCategory;
+      });
+    }
+  }
+
+  String get _categoryDisplayLabel {
+    switch ((_selectedCategory ?? '').toLowerCase()) {
+      case 'barco':
+        return 'Barco';
+      case 'industria':
+        return 'Industria';
+      case 'camaronera':
+        return 'Camaronera';
+      default:
+        return '';
+    }
   }
 
   @override
@@ -85,10 +112,6 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
 
           // Cuadrícula de Gráficos Interactivos
           _buildChartsGrid(context),
-          const SizedBox(height: 24),
-
-          // Sección inferior: Estado de Dispositivos PLC y Telemetría Reciente
-          _buildDeviceTelemetrySummary(),
           const SizedBox(height: 32),
         ],
       ),
@@ -103,21 +126,23 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'RESUMEN OPERATIVO',
-                style: TextStyle(
+                _categoryDisplayLabel.isEmpty
+                    ? 'RESUMEN OPERATIVO'
+                    : 'RESUMEN OPERATIVO - ${_categoryDisplayLabel.toUpperCase()}',
+                style: const TextStyle(
                   fontSize: AppConstants.fontSizeDisplay,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
                   fontFamily: AppConstants.fontFamilyHeading,
                 ),
               ),
-              SizedBox(height: 4),
-              Text(
+              const SizedBox(height: 4),
+              const Text(
                 'Monitoreo gráfico integral de controladores, consumo y eventos del sistema.',
                 style: TextStyle(
                   fontSize: AppConstants.fontSizeBody,
@@ -549,261 +574,6 @@ class _ResumenPageState extends State<ResumenPage> with Charts {
             child: SizedBox(
               height: 260,
               child: chart,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // RESUMEN DE TELEMETRÍA Y DISPOSITIVOS (GRAPHQL)
-  // ==========================================
-  Widget _buildDeviceTelemetrySummary() {
-    return ListenableBuilder(
-      listenable: _dashboardController,
-      builder: (context, _) {
-        final isLoading = _dashboardController.isLoading;
-        final devices = _dashboardController.devices;
-        final error = _dashboardController.errorMessage;
-
-        return Container(
-          padding: const EdgeInsets.all(AppConstants.spacingMd),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-            border: Border.all(color: AppColors.outlineVariant),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.memory_outlined, size: 20, color: AppColors.primary),
-                      SizedBox(width: 8),
-                      Text(
-                        'Estado de Controladores PLC',
-                        style: TextStyle(
-                          fontSize: AppConstants.fontSizeBody,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
-                          fontFamily: AppConstants.fontFamilyHeading,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (isLoading)
-                        const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      else
-                        IconButton(
-                          icon: const Icon(Icons.refresh, size: 18, color: AppColors.primary),
-                          tooltip: 'Recargar GraphQL',
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          onPressed: () => _dashboardController.fetchDashboardControl(),
-                        ),
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF059669).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.circle, size: 8, color: Color(0xFF059669)),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Online ${devices.length}/${devices.length}',
-                              style: const TextStyle(fontSize: AppConstants.fontSizeSmall, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              const Divider(height: 1, color: AppColors.outlineVariant),
-              const SizedBox(height: 12),
-
-              if (isLoading && devices.isEmpty)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 36),
-                    child: CircularProgressIndicator(),
-                  ),
-                )
-              else if (error != null && devices.isEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 32),
-                  alignment: Alignment.center,
-                  child: Column(
-                    children: [
-                      const Icon(Icons.error_outline, size: 36, color: AppColors.error),
-                      const SizedBox(height: 8),
-                      Text(
-                        error,
-                        style: const TextStyle(color: AppColors.error, fontSize: AppConstants.fontSizeBody),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: () => _dashboardController.fetchDashboardControl(),
-                        icon: const Icon(Icons.refresh, size: 16),
-                        label: const Text('Reintentar'),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                SizedBox(
-                  height: (devices.isEmpty ? 160.0 : (devices.length * 52.0 + 56.0)).clamp(180.0, 450.0),
-                  child: DataTable2(
-                    minWidth: 800,
-                    columnSpacing: 16,
-                    horizontalMargin: 12,
-                    headingRowColor: WidgetStateProperty.all(AppColors.surfaceContainerLow),
-                    empty: const Center(
-                      child: Text(
-                        'No hay dispositivos PLC registrados en GraphQL',
-                        style: TextStyle(color: AppColors.onSurfaceVariant),
-                      ),
-                    ),
-                    columns: const [
-                      DataColumn2(
-                        label: Text('Tipo', style: TextStyle(fontWeight: FontWeight.bold)),
-                        size: ColumnSize.S,
-                      ),
-                      DataColumn2(
-                        label: Text('Dispositivo', style: TextStyle(fontWeight: FontWeight.bold)),
-                        size: ColumnSize.L,
-                      ),
-                      DataColumn2(
-                        label: Text('Ubicación', style: TextStyle(fontWeight: FontWeight.bold)),
-                        size: ColumnSize.M,
-                      ),
-                      DataColumn2(
-                        label: Text('Estado', style: TextStyle(fontWeight: FontWeight.bold)),
-                        size: ColumnSize.S,
-                      ),
-                      DataColumn2(
-                        label: Text('Última Señal', style: TextStyle(fontWeight: FontWeight.bold)),
-                        size: ColumnSize.M,
-                      ),
-                    ],
-                    rows: devices.map((d) {
-                      final statusColor = (d['statusColor'] as Color?) ?? const Color(0xFF059669);
-                      final name = d['name'] as String? ?? 'PLC';
-                      final type = d['type'] as String? ?? '-';
-                      final location = d['location'] as String? ?? '-';
-                      final status = d['status'] as String? ?? 'Activo';
-                      final lastPing = d['lastPing'] as String? ?? '-';
-
-                      return DataRow(
-                        cells: [
-                          DataCell(_buildCategoryBadge(type)),
-                          DataCell(Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.developer_board_outlined, size: 16, color: AppColors.primary),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  name,
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          )),
-                          DataCell(Text(location)),
-                          DataCell(Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: statusColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                            ),
-                            child: Text(
-                              status,
-                              style: TextStyle(
-                                fontSize: AppConstants.fontSizeSmall,
-                                fontWeight: FontWeight.bold,
-                                color: statusColor,
-                              ),
-                            ),
-                          )),
-                          DataCell(Text(
-                            lastPing,
-                            style: const TextStyle(color: AppColors.onSurfaceVariant),
-                          )),
-                        ],
-                      );
-                    }).toList(),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCategoryBadge(String tipo) {
-    Color badgeColor;
-    String label;
-    IconData icon;
-    switch (tipo.toLowerCase()) {
-      case 'barco':
-        badgeColor = const Color(0xFF0284C7);
-        label = 'Barco';
-        icon = Icons.directions_boat_outlined;
-        break;
-      case 'industria':
-        badgeColor = const Color(0xFFD97706);
-        label = 'Industria';
-        icon = Icons.factory_outlined;
-        break;
-      case 'camaronera':
-        badgeColor = const Color(0xFF059669);
-        label = 'Camaronera';
-        icon = Icons.water_outlined;
-        break;
-      default:
-        badgeColor = AppColors.primary;
-        label = 'Otro';
-        icon = Icons.category_outlined;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: badgeColor.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: badgeColor),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: AppConstants.fontSizeSmall,
-              fontWeight: FontWeight.w600,
-              color: badgeColor,
             ),
           ),
         ],

@@ -5,7 +5,9 @@ import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/constants/app_constants.dart';
 import 'package:frontend/controllers/auth_controller.dart';
 import 'package:frontend/views/dashboard_overview_page.dart';
-import 'package:frontend/views/resumen_page.dart';
+import 'package:frontend/views/resumen_industria_page.dart';
+import 'package:frontend/views/resumen_camaronera_page.dart';
+import 'package:frontend/views/resumen_barco_page.dart';
 import 'package:frontend/views/user_management_page.dart';
 import 'package:frontend/views/type_management_page.dart';
 import 'package:frontend/views/registry_management_page.dart';
@@ -15,7 +17,7 @@ class _DashboardMenuItem {
   final String label;
   final IconData icon;
   final IconData activeIcon;
-  final Widget widget;
+  final Widget? widget;
   final List<String> allowedRoles;
   final List<_DashboardMenuItem> subItems;
 
@@ -23,7 +25,7 @@ class _DashboardMenuItem {
     required this.label,
     required this.icon,
     required this.activeIcon,
-    required this.widget,
+    this.widget,
     required this.allowedRoles,
     this.subItems = const [],
   });
@@ -75,9 +77,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final subIdx = (_currentSubIndex != null && _currentSubIndex! < activeItem.subItems.length)
           ? _currentSubIndex!
           : 0;
-      return activeItem.subItems[subIdx].widget;
+      return activeItem.subItems[subIdx].widget ?? const SizedBox.shrink();
     }
-    return activeItem.widget;
+    return activeItem.widget ?? const SizedBox.shrink();
   }
 
   void _navigateToAddUser() {
@@ -174,8 +176,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
         label: 'Resúmen',
         icon: Icons.insert_chart_outlined,
         activeIcon: Icons.insert_chart,
-        widget: ResumenPage(onAddUserPressed: _navigateToAddUser),
         allowedRoles: const ['basico', 'administrador'],
+        subItems: [
+          _DashboardMenuItem(
+            label: 'Barco',
+            icon: Icons.directions_boat_outlined,
+            activeIcon: Icons.directions_boat,
+            widget: ResumenBarcoPage(
+              onAddUserPressed: _navigateToAddUser,
+              selectedCategory: 'barco',
+            ),
+            allowedRoles: const ['basico', 'administrador'],
+          ),
+          _DashboardMenuItem(
+            label: 'Industria',
+            icon: Icons.factory_outlined,
+            activeIcon: Icons.factory,
+            widget: ResumenIndustriaPage(
+              onAddUserPressed: _navigateToAddUser,
+              selectedCategory: 'industria',
+            ),
+            allowedRoles: const ['basico', 'administrador'],
+          ),
+          _DashboardMenuItem(
+            label: 'Camaronera',
+            icon: Icons.water_outlined,
+            activeIcon: Icons.water,
+            widget: ResumenCamaroneraPage(
+              onAddUserPressed: _navigateToAddUser,
+              selectedCategory: 'camaronera',
+            ),
+            allowedRoles: const ['basico', 'administrador'],
+          ),
+        ],
       ),
       _DashboardMenuItem(
         label: 'Usuarios',
