@@ -10,7 +10,8 @@ class AppConstants {
   
   // Spacing & Paddings
   static const double spacingSm = 8.0;
-  static const double spacingMd = 16.0;
+  static const double spacingMd = 10.0;
+  static const double spacingMd2 = 5.0;
   static const double spacingLg = 24.0;
   static const double marginMobile = 16.0;
   

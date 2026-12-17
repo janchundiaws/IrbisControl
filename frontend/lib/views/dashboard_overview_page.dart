@@ -90,7 +90,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 10),
           // Metrics Bento Grid
           ListenableBuilder(
             listenable: _dashboardController,
@@ -141,7 +141,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                       children: cards
                           .map((c) => Expanded(
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 2),
                                   child: c,
                                 ),
                               ))
@@ -181,12 +181,12 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
               );
             },
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 5),
           _buildChartsSection(context),
-          const SizedBox(height: 28),
+          const SizedBox(height: 5),
           // Sección inferior: Estado de Dispositivos PLC y Telemetría Reciente
           _buildDeviceTelemetrySummary(),
-          const SizedBox(height: 28),
+          const SizedBox(height: 5),
         ],
       ),
     );
@@ -275,7 +275,7 @@ class _DashboardOverviewPageState extends State<DashboardOverviewPage> with Char
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(child: barChartCard),
-                      const SizedBox(width: AppConstants.spacingMd),
+                      const SizedBox(width: AppConstants.spacingMd2),
                       Expanded(child: circularChartCard),
                     ],
                   )
