@@ -456,14 +456,6 @@ class DashboardMongoRepository(DashboardRepository):
                 porcentaje=pct
             ))
 
-        if total_reg == 0:
-            return self._generate_default_dashboard_control(
-                desde, hasta, tipo,
-                estado_conexion=estado_conexion,
-                estado_dispositivos=estado_dispositivos,
-                estado_desconexion=estado_desconexion
-            )
-
         registros_por_mes = [
             RegistroPorMes(mes=m, total=tot)
             for m, tot in sorted(meses_conteo.items())
@@ -485,76 +477,6 @@ class DashboardMongoRepository(DashboardRepository):
             estado_conexion=estado_conexion,
             estado_dispositivos=estado_dispositivos,
             estado_desconexion=estado_desconexion
-        )
-
-    def _generate_default_dashboard_control(
-        self,
-        desde: Optional[datetime],
-        hasta: Optional[datetime],
-        tipo: Optional[str] = None,
-        estado_conexion: Optional[EstadoConexion] = None,
-        estado_dispositivos: Optional[EstadoDispositivos] = None,
-        estado_desconexion: Optional[List[EstadoDesconexion]] = None
-    ) -> DashboardControl:
-        year = desde.year if desde else 2026
-        registros_por_mes = [
-            RegistroPorMes(mes=f"{year}-01", total=1420),
-            RegistroPorMes(mes=f"{year}-02", total=1890),
-            RegistroPorMes(mes=f"{year}-03", total=2150),
-            RegistroPorMes(mes=f"{year}-04", total=1980),
-            RegistroPorMes(mes=f"{year}-05", total=2640),
-            RegistroPorMes(mes=f"{year}-06", total=3100),
-            RegistroPorMes(mes=f"{year}-07", total=2850),
-            RegistroPorMes(mes=f"{year}-08", total=3210),
-            RegistroPorMes(mes=f"{year}-09", total=1740),
-        ]
-
-        distribucion = [
-            DistribucionPorTipo(tipo="barco", total_plcs=8, porcentaje=44.4),
-            DistribucionPorTipo(tipo="industria", total_plcs=6, porcentaje=33.3),
-            DistribucionPorTipo(tipo="camaronera", total_plcs=4, porcentaje=22.3),
-        ]
-
-        plcs_muestra = [
-            ResumenPLC(id="plc_01", nombre="PLC Puente Mando - Buque 01", ubicacion="Manta, Muelle 4", tipo="barco", total_registros=1240, fecha_registro="2026-09-05 14:32:10", ultima_senal="2026-09-05 14:32:10"),
-            ResumenPLC(id="plc_02", nombre="PLC Sala de Máquinas - Planta Principal", ubicacion="Guayaquil, Zona Industrial", tipo="industria", total_registros=1850, fecha_registro="2026-09-05 14:25:40", ultima_senal="2026-09-05 14:25:40"),
-            ResumenPLC(id="plc_03", nombre="PLC Estación de Bombeo Piscina 4", ubicacion="Santa Elena, Camaronera Norte", tipo="camaronera", total_registros=980, fecha_registro="2026-09-05 14:18:22", ultima_senal="2026-09-05 14:18:22"),
-            ResumenPLC(id="plc_04", nombre="PLC Generador Auxiliar - Barco Atunero", ubicacion="Posorja", tipo="barco", total_registros=1120, fecha_registro="2026-09-05 13:55:01", ultima_senal="2026-09-05 13:55:01"),
-        ]
-
-        if tipo:
-            plcs_muestra = [p for p in plcs_muestra if p.tipo == tipo]
-
-        total_reg = sum(r.total for r in registros_por_mes)
-        kpis = KpisOperativos(
-            horas_operacion=184.5,
-            eficiencia_general=97.2,
-            consumo_kwh=16420.0,
-            total_registros=total_reg,
-            plcs_activos=18 if not tipo else len(plcs_muestra)
-        )
-
-        return DashboardControl(
-            kpis=kpis,
-            registros_por_mes=registros_por_mes,
-            distribucion_por_tipo=distribucion,
-            plcs=plcs_muestra,
-            estado_conexion=estado_conexion or EstadoConexion(
-                actual="0/0",
-                anterior="0/0"
-            ),
-            estado_dispositivos=estado_dispositivos or EstadoDispositivos(
-                buenEstado="0",
-                malEstado="0",
-                requiereAtencion="0",
-                total="0"
-            ),
-            estado_desconexion=estado_desconexion or [
-                EstadoDesconexion(
-                    tipo="N/A",
-                    porcentaje="0%"
-                )
-            ]
         )
 
     async def get_dashboard_ventas(
