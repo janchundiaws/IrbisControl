@@ -8,15 +8,13 @@ import 'package:frontend/controllers/type_plc_controller.dart';
 import 'package:frontend/models/plc_model.dart';
 import 'package:frontend/models/tipo_model.dart';
 
-class _CubaTempPoint {
+class _CubaRecord {
   final DateTime timestamp;
-  final double cuba1;
-  final double cuba2;
+  final Map<String, double> readings; // 'Babor 1'..'Babor N', 'Estribor 1'..'Estribor N'
 
-  const _CubaTempPoint({
+  const _CubaRecord({
     required this.timestamp,
-    required this.cuba1,
-    required this.cuba2,
+    required this.readings,
   });
 }
 
@@ -54,14 +52,44 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
   String _selectedPeriod = 'Mensual'; // 'Semanal', 'Mensual', 'Anual'
   String? _selectedCategory;
 
-  // Filtros de Barco, PLC y Rango de Fechas
+  // Filtros de Barco, PLC, Fecha+Hora Inicio/Fin y Cubas (Babor / Estribor)
   String? _selectedBarcoId;
   String? _selectedPlcId;
-  late DateTime _startDate;
-  late DateTime _endDate;
+  late DateTime _startDateTime;
+  late DateTime _endDateTime;
+  final Set<String> _selectedSensors = {};
 
-  // Índice interactivo sobre el gráfico (hover / touch)
+  // Estado interactivo del gráfico y paginación de la tabla BR / ER
   int? _hoveredIndex;
+  int _tablePage = 0;
+  int _recordsPerPage = 3;
+
+  // Paleta profesional de colores para hasta 10 Babor (fríos) y 10 Estribor (cálidos)
+  static const List<Color> _baborPalette = [
+    Color(0xFF4B89C8), // Babor 1 (azul principal)
+    Color(0xFF0284C7), // Babor 2
+    Color(0xFF0EA5E9), // Babor 3
+    Color(0xFF0891B2), // Babor 4
+    Color(0xFF0D9488), // Babor 5
+    Color(0xFF2563EB), // Babor 6
+    Color(0xFF4F46E5), // Babor 7
+    Color(0xFF7C3AED), // Babor 8
+    Color(0xFF0369A1), // Babor 9
+    Color(0xFF1D4ED8), // Babor 10
+  ];
+
+  static const List<Color> _estriborPalette = [
+    Color(0xFFE07A38), // Estribor 1 (naranja principal)
+    Color(0xFFD97706), // Estribor 2
+    Color(0xFFEA580C), // Estribor 3
+    Color(0xFFDC2626), // Estribor 4
+    Color(0xFFE11D48), // Estribor 5
+    Color(0xFFDB2777), // Estribor 6
+    Color(0xFFCA8A04), // Estribor 7
+    Color(0xFF059669), // Estribor 8
+    Color(0xFF65A30D), // Estribor 9
+    Color(0xFFB45309), // Estribor 10
+  ];
 
   // Datos simulados de respaldo cuando no existan barcos/PLCs cargados aún
   static const List<_FilterOption> _simulatedBarcos = [
@@ -89,10 +117,10 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
     super.initState();
     _selectedCategory = widget.selectedCategory;
     final now = DateTime.now();
-    _endDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
-    _startDate = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 26));
+    _endDateTime = DateTime(now.year, now.month, now.day, now.hour, now.minute);
+    _startDateTime = DateTime(now.year, now.month, now.day, 0, 0).subtract(const Duration(days: 3));
 
-    _syncDefaultFilters();
+    _syncDefaultFilters(resetSensors: true);
     _dashboardController.fetchDashboardControl();
     _loadBarcosAndPlcs();
   }
@@ -103,7 +131,7 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
     await _typePlcController.loadDataForUser(user.id);
     if (mounted) {
       setState(() {
-        _syncDefaultFilters();
+        _syncDefaultFilters(resetSensors: _selectedSensors.isEmpty);
       });
     }
   }
@@ -140,7 +168,38 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
     return _simulatedPlcsByBarco[_selectedBarcoId] ?? _simulatedPlcsByBarco['sim_barco_1']!;
   }
 
-  void _syncDefaultFilters() {
+  // Cantidad de pares Babor/Estribor disponibles en la data del PLC seleccionado (ej. 1..10 o 1..9)
+  int get _cubaCountForCurrentPlc {
+    final plcId = _selectedPlcId ?? '';
+    if (plcId.endsWith('b')) return 9;
+    return 10;
+  }
+
+  List<String> get _availableBaborSensors =>
+      List.generate(_cubaCountForCurrentPlc, (i) => 'Babor ${i + 1}');
+
+  List<String> get _availableEstriborSensors =>
+      List.generate(_cubaCountForCurrentPlc, (i) => 'Estribor ${i + 1}');
+
+  List<String> get _allAvailableSensors => [
+        ..._availableBaborSensors,
+        ..._availableEstriborSensors,
+      ];
+
+  List<String> get _orderedSelectedSensors {
+    return _allAvailableSensors.where(_selectedSensors.contains).toList();
+  }
+
+  Color _colorForSensor(String sensor) {
+    final parts = sensor.split(' ');
+    final idx = (parts.length > 1 ? (int.tryParse(parts[1]) ?? 1) : 1) - 1;
+    if (sensor.startsWith('Babor')) {
+      return _baborPalette[idx % _baborPalette.length];
+    }
+    return _estriborPalette[idx % _estriborPalette.length];
+  }
+
+  void _syncDefaultFilters({bool resetSensors = false}) {
     final barcos = _barcoOptions;
     if (_selectedBarcoId == null || !barcos.any((b) => b.id == _selectedBarcoId)) {
       _selectedBarcoId = barcos.isNotEmpty ? barcos.first.id : null;
@@ -148,6 +207,14 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
     final plcs = _plcOptions;
     if (_selectedPlcId == null || !plcs.any((p) => p.id == _selectedPlcId)) {
       _selectedPlcId = plcs.isNotEmpty ? plcs.first.id : null;
+    }
+
+    final validSensors = _allAvailableSensors.toSet();
+    _selectedSensors.removeWhere((s) => !validSensors.contains(s));
+    if (resetSensors || _selectedSensors.isEmpty) {
+      _selectedSensors
+        ..clear()
+        ..addAll(validSensors);
     }
   }
 
@@ -174,165 +241,220 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
     }
   }
 
-  String _formatDate(DateTime date) {
-    final d = date.day.toString().padLeft(2, '0');
-    final m = date.month.toString().padLeft(2, '0');
-    return '$d/$m/${date.year}';
+  String _formatDateTime(DateTime dt) {
+    final d = dt.day.toString().padLeft(2, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final h = dt.hour.toString().padLeft(2, '0');
+    final min = dt.minute.toString().padLeft(2, '0');
+    return '$d/$m/${dt.year} $h:$min';
   }
 
-  Future<void> _pickStartDate() async {
-    final picked = await showDatePicker(
+  String _formatTableHeaderDate(DateTime dt) {
+    final d = dt.day.toString().padLeft(2, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    return '$d-$m-${dt.year}';
+  }
+
+  String _formatTableHeaderTime(DateTime dt) {
+    final h = dt.hour.toString().padLeft(2, '0');
+    final min = dt.minute.toString().padLeft(2, '0');
+    return '${h}H$min';
+  }
+
+  String _formatTempCell(double? value) {
+    if (value == null) return '-';
+    final sign = value >= 0 ? '+' : '-';
+    final absVal = value.abs();
+    final intPart = absVal.floor().toString().padLeft(2, '0');
+    final decPart = ((absVal - absVal.floor()) * 10).round();
+    if (decPart == 10) {
+      final roundedInt = (absVal.floor() + 1).toString().padLeft(2, '0');
+      return '$sign $roundedInt.0 °C';
+    }
+    return '$sign $intPart.$decPart °C';
+  }
+
+  Future<void> _pickStartDateTime() async {
+    final pickedDate = await showDatePicker(
       context: context,
-      initialDate: _startDate,
+      initialDate: _startDateTime,
       firstDate: DateTime(2020),
-      lastDate: _endDate,
+      lastDate: _endDateTime,
       helpText: 'Seleccionar fecha de inicio',
     );
-    if (picked != null) {
-      setState(() {
-        _startDate = DateTime(picked.year, picked.month, picked.day);
-        _hoveredIndex = null;
-      });
-    }
+    if (pickedDate == null || !mounted) return;
+
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_startDateTime),
+      helpText: 'Seleccionar hora de inicio',
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+    );
+    if (pickedTime == null || !mounted) return;
+
+    final candidate = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      pickedTime.hour,
+      pickedTime.minute,
+    );
+
+    setState(() {
+      _startDateTime = candidate.isAfter(_endDateTime) ? _endDateTime : candidate;
+      _hoveredIndex = null;
+      _tablePage = 0;
+    });
   }
 
-  Future<void> _pickEndDate() async {
-    final picked = await showDatePicker(
+  Future<void> _pickEndDateTime() async {
+    final initial = _endDateTime.isBefore(_startDateTime) ? _startDateTime : _endDateTime;
+    final pickedDate = await showDatePicker(
       context: context,
-      initialDate: _endDate.isBefore(_startDate) ? _startDate : _endDate,
-      firstDate: _startDate,
+      initialDate: initial,
+      firstDate: DateTime(_startDateTime.year, _startDateTime.month, _startDateTime.day),
       lastDate: DateTime.now().add(const Duration(days: 365)),
       helpText: 'Seleccionar fecha de fin',
     );
-    if (picked != null) {
-      setState(() {
-        _endDate = DateTime(picked.year, picked.month, picked.day, 23, 59, 59);
-        _hoveredIndex = null;
-      });
-    }
-  }
+    if (pickedDate == null || !mounted) return;
 
-  // Genera una serie simulada realista de temperaturas de cubas (-25 °C a 25 °C)
-  // adaptada al barco, PLC y rango de fechas seleccionado.
-  List<_CubaTempPoint> _generateSimulatedTemperatures() {
-    const int totalPoints = 180;
-    final totalDurationMs = math.max(
-      const Duration(hours: 1).inMilliseconds,
-      _endDate.difference(_startDate).inMilliseconds,
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_endDateTime),
+      helpText: 'Seleccionar hora de fin',
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+    );
+    if (pickedTime == null || !mounted) return;
+
+    final candidate = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      pickedTime.hour,
+      pickedTime.minute,
     );
 
+    setState(() {
+      _endDateTime = candidate.isBefore(_startDateTime) ? _startDateTime : candidate;
+      _hoveredIndex = null;
+      _tablePage = 0;
+    });
+  }
+
+  // Genera registros simulados horarios con la estructura de BD:
+  // FECHA, HORA, Babor 1..N, Estribor 1..N, filtrados por _startDateTime.._endDateTime.
+  List<_CubaRecord> _generateSimulatedRecords() {
+    final sensors = _allAvailableSensors;
+    final totalDurationMinutes = math.max(
+      60,
+      _endDateTime.difference(_startDateTime).inMinutes,
+    );
+
+    // Muestreo horario por defecto; si el rango es muy amplio, ajustamos paso para mantener ~60..168 puntos fluidos
+    final int stepMinutes = totalDurationMinutes <= 72 * 60
+        ? 60
+        : math.max(60, (totalDurationMinutes / 140).ceil());
+
     final seedSource = '${_selectedBarcoId ?? ''}_${_selectedPlcId ?? ''}';
-    int seed = 0;
+    int baseSeed = 0;
     for (final code in seedSource.codeUnits) {
-      seed = (seed * 31 + code) & 0x7fffffff;
+      baseSeed = (baseSeed * 31 + code) & 0x7fffffff;
     }
-    final rng = math.Random(seed);
-    final double offset1 = (rng.nextDouble() - 0.5) * 1.6;
-    final double offset2 = (rng.nextDouble() - 0.5) * 1.6;
 
-    // Puntos de control basados en el comportamiento real de temperaturas de cubas
-    // (fracción de tiempo 0.0 -> 1.0, valor en °C)
-    const cuba1Keyframes = <(double, double)>[
-      (0.00, -4.3),
-      (0.03, -1.2),
-      (0.05, -5.0),
-      (0.062, -5.0),
-      (0.068, 13.8),
-      (0.075, 13.6),
-      (0.079, -13.5),
-      (0.11, -15.4),
-      (0.14, -14.2),
-      (0.18, -15.3),
-      (0.20, -13.4),
-      (0.26, -14.2),
-      (0.32, -15.8),
-      (0.40, -15.7),
-      (0.45, -16.8),
-      (0.55, -16.4),
-      (0.60, -14.6),
-      (0.625, -15.2),
-      (0.630, 10.2),
-      (0.638, 6.2),
-      (0.642, -13.2),
-      (0.655, -13.6),
-      (0.662, -1.5),
-      (0.678, -5.8),
-      (0.71, -8.1),
-      (0.76, -14.6),
-      (0.84, -14.4),
-      (0.90, -16.2),
-      (0.96, -17.9),
-      (1.00, -17.8),
-    ];
+    // Temperaturas base realistas inspiradas en la data de cubas (algunas frías -16°C/-10°C, otras en carga +18°C/+28°C)
+    final Map<String, double> sensorBase = {};
+    final Map<String, double> sensorAmp = {};
+    final Map<String, double> sensorPhase = {};
+    final Map<String, bool> sensorCold = {};
 
-    const cuba2Keyframes = <(double, double)>[
-      (0.00, 2.8),
-      (0.03, -7.2),
-      (0.06, -12.8),
-      (0.073, -12.5),
-      (0.078, 13.0),
-      (0.095, 10.4),
-      (0.105, 10.8),
-      (0.110, 19.6),
-      (0.130, 18.2),
-      (0.142, 20.8),
-      (0.150, 20.1),
-      (0.155, -7.4),
-      (0.175, -14.8),
-      (0.180, -7.2),
-      (0.205, -8.3),
-      (0.23, -12.1),
-      (0.29, -13.4),
-      (0.33, -15.6),
-      (0.39, -15.5),
-      (0.415, -18.8),
-      (0.45, -19.8),
-      (0.54, -19.3),
-      (0.59, -17.3),
-      (0.62, -18.0),
-      (0.652, -15.4),
-      (0.660, 1.8),
-      (0.672, -7.0),
-      (0.71, -10.5),
-      (0.75, -14.3),
-      (0.82, -14.1),
-      (0.91, -14.2),
-      (0.96, -15.2),
-      (1.00, -13.8),
-    ];
+    const baborBaselines = [18.7, -10.2, 20.5, -14.1, -10.4, 20.8, -14.3, 22.6, -10.8, 22.1];
+    const estriborBaselines = [-15.9, -9.4, 15.2, -13.1, -9.2, 15.6, -13.4, 23.7, -9.8, 23.8];
 
-    double interpolate(List<(double, double)> frames, double t) {
-      if (t <= frames.first.$1) return frames.first.$2;
-      if (t >= frames.last.$1) return frames.last.$2;
-      for (int i = 0; i < frames.length - 1; i++) {
-        final a = frames[i];
-        final b = frames[i + 1];
-        if (t >= a.$1 && t <= b.$1) {
-          final span = b.$1 - a.$1;
-          final localT = span == 0 ? 0.0 : (t - a.$1) / span;
-          return a.$2 + (b.$2 - a.$2) * localT;
+    final rngInit = math.Random(baseSeed);
+    for (int i = 0; i < _cubaCountForCurrentPlc; i++) {
+      final bKey = 'Babor ${i + 1}';
+      final eKey = 'Estribor ${i + 1}';
+
+      final bBase = baborBaselines[i % baborBaselines.length] + (rngInit.nextDouble() - 0.5) * 1.4;
+      final eBase = estriborBaselines[i % estriborBaselines.length] + (rngInit.nextDouble() - 0.5) * 1.4;
+
+      sensorBase[bKey] = bBase;
+      sensorBase[eKey] = eBase;
+      sensorCold[bKey] = bBase < 0;
+      sensorCold[eKey] = eBase < 0;
+      sensorAmp[bKey] = 0.6 + rngInit.nextDouble() * 1.4;
+      sensorAmp[eKey] = 0.6 + rngInit.nextDouble() * 1.4;
+      sensorPhase[bKey] = rngInit.nextDouble() * math.pi * 2;
+      sensorPhase[eKey] = rngInit.nextDouble() * math.pi * 2;
+    }
+
+    final records = <_CubaRecord>[];
+    final rng = math.Random(baseSeed ^ 0x5A5A);
+
+    DateTime cursor = DateTime(
+      _startDateTime.year,
+      _startDateTime.month,
+      _startDateTime.day,
+      _startDateTime.hour,
+      _startDateTime.minute,
+      12,
+    );
+
+    int idx = 0;
+    while (!cursor.isAfter(_endDateTime) && idx < 220) {
+      final t = totalDurationMinutes == 0
+          ? 0.0
+          : cursor.difference(_startDateTime).inMinutes / totalDurationMinutes;
+
+      final Map<String, double> readings = {};
+      for (final s in sensors) {
+        final base = sensorBase[s]!;
+        final amp = sensorAmp[s]!;
+        final phase = sensorPhase[s]!;
+        final isCold = sensorCold[s]!;
+
+        // Tendencia suave + micro fluctuación + pico puntual de deshielo en sensores fríos
+        double val = base + math.sin(t * math.pi * 3 + phase) * amp + (rng.nextDouble() - 0.5) * 0.45;
+        if (isCold && (t > 0.14 && t < 0.18 || t > 0.64 && t < 0.67)) {
+          val += 11.5 * math.sin(((t % 0.05) / 0.05) * math.pi);
         }
+        readings[s] = double.parse(val.clamp(-24.5, 29.5).toStringAsFixed(1));
       }
-      return frames.last.$2;
+
+      records.add(_CubaRecord(timestamp: cursor, readings: readings));
+      cursor = cursor.add(Duration(minutes: stepMinutes));
+      idx++;
     }
 
-    final points = <_CubaTempPoint>[];
-    for (int i = 0; i < totalPoints; i++) {
-      final t = i / (totalPoints - 1);
-      final ts = _startDate.add(Duration(milliseconds: (totalDurationMs * t).round()));
-      final noise1 = (rng.nextDouble() - 0.5) * 0.7;
-      final noise2 = (rng.nextDouble() - 0.5) * 0.7;
-
-      final v1 = (interpolate(cuba1Keyframes, t) + offset1 + noise1).clamp(-24.5, 24.5);
-      final v2 = (interpolate(cuba2Keyframes, t) + offset2 + noise2).clamp(-24.5, 24.5);
-
-      points.add(_CubaTempPoint(timestamp: ts, cuba1: v1, cuba2: v2));
+    // Garantizar al menos 2 puntos para trazar la curva si el rango es muy corto
+    if (records.length == 1) {
+      final only = records.first;
+      records.add(_CubaRecord(
+        timestamp: _endDateTime.isAfter(only.timestamp)
+            ? _endDateTime
+            : only.timestamp.add(const Duration(minutes: 10)),
+        readings: Map<String, double>.from(only.readings),
+      ));
     }
-    return points;
+
+    return records;
   }
 
   @override
   Widget build(BuildContext context) {
+    final records = _generateSimulatedRecords();
+    final selectedSensors = _orderedSelectedSensors;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppConstants.marginMobile),
       child: Column(
@@ -342,16 +464,12 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
           _buildHeader(),
           const SizedBox(height: 10),
 
-          // Tarjetas Bento de Métricas Clave (KPIs)
-          _buildKpiMetricsGrid(),
-          const SizedBox(height: 10),
-
-          // Filtros de Barco, PLC y Rango de Fechas
+          // Filtros de Barco, PLC, Fecha y Hora Inicio/Fin, y Cubas (Babor/Estribor)
           _buildFiltersBar(),
           const SizedBox(height: 10),
 
           // Gráfico de Temperaturas de Cubas (estilo dashboard_overview_page)
-          _buildTemperaturasCubasSection(),
+          _buildTemperaturasCubasSection(records, selectedSensors),
           const SizedBox(height: 16),
         ],
       ),
@@ -411,14 +529,15 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
                   setState(() {
                     _selectedPeriod = period;
                     final now = DateTime.now();
-                    _endDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
+                    _endDateTime = DateTime(now.year, now.month, now.day, now.hour, now.minute);
                     final days = period == 'Semanal'
                         ? 7
                         : period == 'Anual'
                             ? 365
                             : 26;
-                    _startDate = DateTime(now.year, now.month, now.day).subtract(Duration(days: days));
+                    _startDateTime = DateTime(now.year, now.month, now.day, 0, 0).subtract(Duration(days: days));
                     _hoveredIndex = null;
+                    _tablePage = 0;
                   });
                 },
                 borderRadius: BorderRadius.circular(AppConstants.radiusSm),
@@ -448,96 +567,6 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
   // ==========================================
   // KPI METRICS BENTO GRID
   // ==========================================
-  Widget _buildKpiMetricsGrid() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth > 900;
-        final isTablet = constraints.maxWidth > 600 && !isWide;
-
-        final cards = [
-          _buildKpiCard(
-            title: 'HORAS DE OPERACIÓN',
-            value: _selectedPeriod == 'Semanal' ? '164.2 hrs' : _selectedPeriod == 'Mensual' ? '718.5 hrs' : '8,620 hrs',
-            icon: Icons.timer_outlined,
-            color: AppColors.primary,
-            trend: '+8.4%',
-            trendPositive: true,
-            subtitle: 'vs período anterior',
-          ),
-          _buildKpiCard(
-            title: 'EFICIENCIA GENERAL',
-            value: '96.8%',
-            icon: Icons.speed_outlined,
-            color: const Color(0xFF059669),
-            trend: '+1.2%',
-            trendPositive: true,
-            subtitle: 'rendimiento óptimo',
-          ),
-          _buildKpiCard(
-            title: 'CONSUMO ENERGÉTICO',
-            value: _selectedPeriod == 'Semanal' ? '3,410 kWh' : _selectedPeriod == 'Mensual' ? '14,850 kWh' : '178,200 kWh',
-            icon: Icons.bolt_outlined,
-            color: const Color(0xFFD97706),
-            trend: '-3.5%',
-            trendPositive: true,
-            subtitle: 'ahorro activo',
-          ),
-          _buildKpiCard(
-            title: 'ALERTAS / TELEMETRÍA',
-            value: _selectedPeriod == 'Semanal' ? '12 eventos' : _selectedPeriod == 'Mensual' ? '48 eventos' : '512 eventos',
-            icon: Icons.notifications_active_outlined,
-            color: const Color(0xFF6366F1),
-            trend: '0 críticas',
-            trendPositive: true,
-            subtitle: 'estabilidad 100%',
-          ),
-        ];
-
-        if (isWide) {
-          return Row(
-            children: cards
-                .map((c) => Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: c,
-                      ),
-                    ))
-                .toList(),
-          );
-        } else if (isTablet) {
-          return Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(child: cards[0]),
-                  const SizedBox(width: 12),
-                  Expanded(child: cards[1]),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(child: cards[2]),
-                  const SizedBox(width: 12),
-                  Expanded(child: cards[3]),
-                ],
-              ),
-            ],
-          );
-        } else {
-          return Column(
-            children: cards
-                .map((c) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: c,
-                    ))
-                .toList(),
-          );
-        }
-      },
-    );
-  }
-
   Widget _buildKpiCard({
     required String title,
     required String value,
@@ -627,11 +656,18 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
   }
 
   // ==========================================
-  // FILTROS: BARCO, PLC Y RANGO DE FECHAS
+  // FILTROS: BARCO, PLC, FECHA/HORA Y CUBAS (BABOR / ESTRIBOR)
   // ==========================================
   Widget _buildFiltersBar() {
     final barcos = _barcoOptions;
     final plcs = _plcOptions;
+    final baborList = _availableBaborSensors;
+    final estriborList = _availableEstriborSensors;
+    final allSensors = _allAvailableSensors;
+
+    final allSelected = _selectedSensors.length == allSensors.length;
+    final allBaborSelected = baborList.every(_selectedSensors.contains);
+    final allEstriborSelected = estriborList.every(_selectedSensors.contains);
 
     final barcoField = _buildFilterField(
       label: 'Barco',
@@ -661,7 +697,9 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
                 _selectedBarcoId = val;
                 final nextPlcs = _plcOptions;
                 _selectedPlcId = nextPlcs.isNotEmpty ? nextPlcs.first.id : null;
+                _syncDefaultFilters(resetSensors: true);
                 _hoveredIndex = null;
+                _tablePage = 0;
               });
             }
           },
@@ -695,7 +733,9 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
             if (val != null) {
               setState(() {
                 _selectedPlcId = val;
+                _syncDefaultFilters(resetSensors: true);
                 _hoveredIndex = null;
+                _tablePage = 0;
               });
             }
           },
@@ -703,46 +743,54 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
       ),
     );
 
-    final startDateField = _buildFilterField(
-      label: 'Fecha Inicio',
-      icon: Icons.calendar_today_outlined,
+    final startDateTimeField = _buildFilterField(
+      label: 'Fecha y Hora Inicio',
+      icon: Icons.schedule_outlined,
       child: InkWell(
-        onTap: _pickStartDate,
+        onTap: _pickStartDateTime,
         borderRadius: BorderRadius.circular(AppConstants.radiusSm),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              _formatDate(_startDate),
-              style: const TextStyle(
-                fontSize: AppConstants.fontSizeBody,
-                fontFamily: AppConstants.fontFamilyBody,
-                color: AppColors.onSurface,
+            Flexible(
+              child: Text(
+                _formatDateTime(_startDateTime),
+                style: const TextStyle(
+                  fontSize: AppConstants.fontSizeBody,
+                  fontFamily: AppConstants.fontFamilyBody,
+                  color: AppColors.onSurface,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
+            const SizedBox(width: 6),
             const Icon(Icons.date_range_outlined, size: 16, color: AppColors.primary),
           ],
         ),
       ),
     );
 
-    final endDateField = _buildFilterField(
-      label: 'Fecha Fin',
-      icon: Icons.event_outlined,
+    final endDateTimeField = _buildFilterField(
+      label: 'Fecha y Hora Fin',
+      icon: Icons.event_available_outlined,
       child: InkWell(
-        onTap: _pickEndDate,
+        onTap: _pickEndDateTime,
         borderRadius: BorderRadius.circular(AppConstants.radiusSm),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              _formatDate(_endDate),
-              style: const TextStyle(
-                fontSize: AppConstants.fontSizeBody,
-                fontFamily: AppConstants.fontFamilyBody,
-                color: AppColors.onSurface,
+            Flexible(
+              child: Text(
+                _formatDateTime(_endDateTime),
+                style: const TextStyle(
+                  fontSize: AppConstants.fontSizeBody,
+                  fontFamily: AppConstants.fontFamilyBody,
+                  color: AppColors.onSurface,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
+            const SizedBox(width: 6),
             const Icon(Icons.date_range_outlined, size: 16, color: AppColors.primary),
           ],
         ),
@@ -756,63 +804,271 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
         borderRadius: BorderRadius.circular(AppConstants.radiusLg),
         border: Border.all(color: AppColors.outlineVariant),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth > 900;
-          final isTablet = constraints.maxWidth > 560 && !isWide;
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth > 960;
+              final isTablet = constraints.maxWidth > 560 && !isWide;
 
-          if (isWide) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(flex: 3, child: barcoField),
-                const SizedBox(width: AppConstants.spacingMd),
-                Expanded(flex: 3, child: plcField),
-                const SizedBox(width: AppConstants.spacingMd),
-                Expanded(flex: 2, child: startDateField),
-                const SizedBox(width: AppConstants.spacingMd),
-                Expanded(flex: 2, child: endDateField),
-              ],
-            );
-          } else if (isTablet) {
-            return Column(
-              children: [
-                Row(
+              if (isWide) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Expanded(child: barcoField),
+                    Expanded(flex: 3, child: barcoField),
                     const SizedBox(width: AppConstants.spacingMd),
-                    Expanded(child: plcField),
-                  ],
-                ),
-                const SizedBox(height: AppConstants.spacingMd),
-                Row(
-                  children: [
-                    Expanded(child: startDateField),
+                    Expanded(flex: 3, child: plcField),
                     const SizedBox(width: AppConstants.spacingMd),
-                    Expanded(child: endDateField),
+                    Expanded(flex: 3, child: startDateTimeField),
+                    const SizedBox(width: AppConstants.spacingMd),
+                    Expanded(flex: 3, child: endDateTimeField),
                   ],
-                ),
-              ],
-            );
-          } else {
-            return Column(
-              children: [
-                barcoField,
-                const SizedBox(height: AppConstants.spacingSm),
-                plcField,
-                const SizedBox(height: AppConstants.spacingSm),
-                Row(
+                );
+              } else if (isTablet) {
+                return Column(
                   children: [
-                    Expanded(child: startDateField),
-                    const SizedBox(width: AppConstants.spacingSm),
-                    Expanded(child: endDateField),
+                    Row(
+                      children: [
+                        Expanded(child: barcoField),
+                        const SizedBox(width: AppConstants.spacingMd),
+                        Expanded(child: plcField),
+                      ],
+                    ),
+                    const SizedBox(height: AppConstants.spacingMd),
+                    Row(
+                      children: [
+                        Expanded(child: startDateTimeField),
+                        const SizedBox(width: AppConstants.spacingMd),
+                        Expanded(child: endDateTimeField),
+                      ],
+                    ),
                   ],
+                );
+              } else {
+                return Column(
+                  children: [
+                    barcoField,
+                    const SizedBox(height: AppConstants.spacingSm),
+                    plcField,
+                    const SizedBox(height: AppConstants.spacingSm),
+                    startDateTimeField,
+                    const SizedBox(height: AppConstants.spacingSm),
+                    endDateTimeField,
+                  ],
+                );
+              }
+            },
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: AppColors.outlineVariant),
+          const SizedBox(height: 10),
+
+          // Selector múltiple de Cubas (Babor y Estribor)
+          Row(
+            children: [
+              const Icon(Icons.tune_outlined, size: 15, color: AppColors.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Cubas a graficar (${_selectedSensors.length} de ${allSensors.length})',
+                  style: const TextStyle(
+                    fontSize: AppConstants.fontSizeSmall,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.onSurface,
+                    fontFamily: AppConstants.fontFamilyBody,
+                  ),
                 ),
-              ],
-            );
-          }
-        },
+              ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  _buildQuickFilterAction(
+                    label: 'Todas',
+                    active: allSelected,
+                    onTap: () {
+                      setState(() {
+                        _selectedSensors
+                          ..clear()
+                          ..addAll(allSensors);
+                        _hoveredIndex = null;
+                      });
+                    },
+                  ),
+                  _buildQuickFilterAction(
+                    label: 'Solo Babor (BR)',
+                    active: allBaborSelected && _selectedSensors.length == baborList.length,
+                    onTap: () {
+                      setState(() {
+                        _selectedSensors
+                          ..clear()
+                          ..addAll(baborList);
+                        _hoveredIndex = null;
+                      });
+                    },
+                  ),
+                  _buildQuickFilterAction(
+                    label: 'Solo Estribor (ER)',
+                    active: allEstriborSelected && _selectedSensors.length == estriborList.length,
+                    onTap: () {
+                      setState(() {
+                        _selectedSensors
+                          ..clear()
+                          ..addAll(estriborList);
+                        _hoveredIndex = null;
+                      });
+                    },
+                  ),
+                  _buildQuickFilterAction(
+                    label: 'Limpiar',
+                    active: _selectedSensors.isEmpty,
+                    onTap: () {
+                      setState(() {
+                        _selectedSensors.clear();
+                        _hoveredIndex = null;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          // Fila Babor (BR)
+          _buildSensorGroupRow(
+            groupTag: 'BR',
+            sensors: baborList,
+          ),
+          const SizedBox(height: 6),
+
+          // Fila Estribor (ER)
+          _buildSensorGroupRow(
+            groupTag: 'ER',
+            sensors: estriborList,
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildQuickFilterAction({
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: active ? AppColors.primary : AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+          border: Border.all(
+            color: active ? AppColors.primary : AppColors.outlineVariant,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: AppConstants.fontSizeSmall,
+            fontWeight: FontWeight.w600,
+            color: active ? AppColors.onPrimary : AppColors.onSurfaceVariant,
+            fontFamily: AppConstants.fontFamilyBody,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSensorGroupRow({
+    required String groupTag,
+    required List<String> sensors,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 34,
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.secondaryContainer.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+          ),
+          child: Text(
+            groupTag,
+            style: const TextStyle(
+              fontSize: AppConstants.fontSizeSmall,
+              fontWeight: FontWeight.bold,
+              color: AppColors.primary,
+              fontFamily: AppConstants.fontFamilyHeading,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: sensors.map((sensor) {
+              final isSelected = _selectedSensors.contains(sensor);
+              final color = _colorForSensor(sensor);
+              return InkWell(
+                onTap: () {
+                  setState(() {
+                    if (isSelected) {
+                      _selectedSensors.remove(sensor);
+                    } else {
+                      _selectedSensors.add(sensor);
+                    }
+                    _hoveredIndex = null;
+                  });
+                },
+                borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? color.withValues(alpha: 0.14)
+                        : AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                    border: Border.all(
+                      color: isSelected ? color : AppColors.outlineVariant,
+                      width: isSelected ? 1.2 : 1.0,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: isSelected ? color : AppColors.outline.withValues(alpha: 0.4),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        sensor,
+                        style: TextStyle(
+                          fontSize: AppConstants.fontSizeSmall,
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                          color: isSelected ? AppColors.onSurface : AppColors.onSurfaceVariant,
+                          fontFamily: AppConstants.fontFamilyBody,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
     );
   }
 
@@ -860,8 +1116,10 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
   // ==========================================
   // GRÁFICO: TEMPERATURAS DE CUBAS
   // ==========================================
-  Widget _buildTemperaturasCubasSection() {
-    final points = _generateSimulatedTemperatures();
+  Widget _buildTemperaturasCubasSection(
+    List<_CubaRecord> records,
+    List<String> selectedSensors,
+  ) {
     final selectedBarco = _barcoOptions.firstWhere(
       (b) => b.id == _selectedBarcoId,
       orElse: () => _barcoOptions.first,
@@ -871,8 +1129,9 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
       orElse: () => _plcOptions.first,
     );
 
-    const cuba1Color = Color(0xFF4B89C8);
-    const cuba2Color = Color(0xFFE07A38);
+    final Map<String, Color> sensorColors = {
+      for (final s in selectedSensors) s: _colorForSensor(s),
+    };
 
     return Container(
       padding: const EdgeInsets.all(AppConstants.spacingMd),
@@ -910,7 +1169,7 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
                       ),
                     ),
                     Text(
-                      '${selectedBarco.label} • ${selectedPlc.label} • ${_formatDate(_startDate)} - ${_formatDate(_endDate)}',
+                      '${selectedBarco.label} • ${selectedPlc.label} • ${_formatDateTime(_startDateTime)} - ${_formatDateTime(_endDateTime)}',
                       style: const TextStyle(
                         fontSize: AppConstants.fontSizeSmall,
                         color: AppColors.onSurfaceVariant,
@@ -922,91 +1181,113 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Wrap(
-                spacing: 12,
-                runSpacing: 4,
-                children: [
-                  _buildLegendBadge('Cuba 1', cuba1Color),
-                  _buildLegendBadge('Cuba 2', cuba2Color),
-                ],
-              ),
             ],
           ),
+          if (selectedSensors.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              children: selectedSensors
+                  .map((s) => _buildLegendBadge(s, sensorColors[s]!))
+                  .toList(),
+            ),
+          ],
           const SizedBox(height: 12),
           const Divider(height: 1, color: AppColors.outlineVariant),
           const SizedBox(height: 12),
 
-          // Área del gráfico interactivo
-          SizedBox(
-            height: 370,
-            width: double.infinity,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                const leftPad = 62.0;
-                const rightPad = 16.0;
-                const topPad = 24.0;
-                const bottomPad = 82.0;
-                final plotWidth = math.max(1.0, constraints.maxWidth - leftPad - rightPad);
-
-                void updateHover(Offset localPosition) {
-                  final dx = localPosition.dx - leftPad;
-                  if (dx < 0 || dx > plotWidth) {
-                    if (_hoveredIndex != null) setState(() => _hoveredIndex = null);
-                    return;
-                  }
-                  final idx = ((dx / plotWidth) * (points.length - 1))
-                      .round()
-                      .clamp(0, points.length - 1);
-                  if (_hoveredIndex != idx) {
-                    setState(() => _hoveredIndex = idx);
-                  }
-                }
-
-                return MouseRegion(
-                  onHover: (event) => updateHover(event.localPosition),
-                  onExit: (_) {
-                    if (_hoveredIndex != null) {
-                      setState(() => _hoveredIndex = null);
-                    }
-                  },
-                  child: GestureDetector(
-                    onTapDown: (d) => updateHover(d.localPosition),
-                    onHorizontalDragUpdate: (d) => updateHover(d.localPosition),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        CustomPaint(
-                          size: Size(constraints.maxWidth, 370),
-                          painter: _TemperaturasCubasPainter(
-                            points: points,
-                            cuba1Color: cuba1Color,
-                            cuba2Color: cuba2Color,
-                            hoveredIndex: _hoveredIndex,
-                            leftPad: leftPad,
-                            rightPad: rightPad,
-                            topPad: topPad,
-                            bottomPad: bottomPad,
-                          ),
-                        ),
-                        if (_hoveredIndex != null && _hoveredIndex! < points.length)
-                          _buildFloatingTooltip(
-                            point: points[_hoveredIndex!],
-                            index: _hoveredIndex!,
-                            total: points.length,
-                            maxWidth: constraints.maxWidth,
-                            leftPad: leftPad,
-                            plotWidth: plotWidth,
-                            cuba1Color: cuba1Color,
-                            cuba2Color: cuba2Color,
-                          ),
-                      ],
+          if (selectedSensors.isEmpty)
+            Container(
+              height: 220,
+              alignment: Alignment.center,
+              child: const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.thermostat_outlined, size: 40, color: AppColors.outline),
+                  SizedBox(height: 8),
+                  Text(
+                    'Seleccione al menos una cuba (Babor o Estribor) en los filtros superiores para visualizar el gráfico.',
+                    style: TextStyle(
+                      fontSize: AppConstants.fontSizeBody,
+                      color: AppColors.onSurfaceVariant,
+                      fontFamily: AppConstants.fontFamilyBody,
                     ),
+                    textAlign: TextAlign.center,
                   ),
-                );
-              },
+                ],
+              ),
+            )
+          else
+            SizedBox(
+              height: 370,
+              width: double.infinity,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  const leftPad = 62.0;
+                  const rightPad = 16.0;
+                  const topPad = 24.0;
+                  const bottomPad = 82.0;
+                  final plotWidth = math.max(1.0, constraints.maxWidth - leftPad - rightPad);
+
+                  void updateHover(Offset localPosition) {
+                    final dx = localPosition.dx - leftPad;
+                    if (dx < 0 || dx > plotWidth) {
+                      if (_hoveredIndex != null) setState(() => _hoveredIndex = null);
+                      return;
+                    }
+                    final idx = ((dx / plotWidth) * (records.length - 1))
+                        .round()
+                        .clamp(0, records.length - 1);
+                    if (_hoveredIndex != idx) {
+                      setState(() => _hoveredIndex = idx);
+                    }
+                  }
+
+                  return MouseRegion(
+                    onHover: (event) => updateHover(event.localPosition),
+                    onExit: (_) {
+                      if (_hoveredIndex != null) {
+                        setState(() => _hoveredIndex = null);
+                      }
+                    },
+                    child: GestureDetector(
+                      onTapDown: (d) => updateHover(d.localPosition),
+                      onHorizontalDragUpdate: (d) => updateHover(d.localPosition),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          CustomPaint(
+                            size: Size(constraints.maxWidth, 370),
+                            painter: _TemperaturasCubasPainter(
+                              records: records,
+                              selectedSensors: selectedSensors,
+                              sensorColors: sensorColors,
+                              hoveredIndex: _hoveredIndex,
+                              leftPad: leftPad,
+                              rightPad: rightPad,
+                              topPad: topPad,
+                              bottomPad: bottomPad,
+                            ),
+                          ),
+                          if (_hoveredIndex != null && _hoveredIndex! < records.length)
+                            _buildFloatingTooltip(
+                              record: records[_hoveredIndex!],
+                              selectedSensors: selectedSensors,
+                              sensorColors: sensorColors,
+                              index: _hoveredIndex!,
+                              total: records.length,
+                              maxWidth: constraints.maxWidth,
+                              leftPad: leftPad,
+                              plotWidth: plotWidth,
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -1017,14 +1298,14 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 14,
+          width: 12,
           height: 3,
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 5),
         Text(
           label,
           style: const TextStyle(
@@ -1039,28 +1320,52 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
   }
 
   Widget _buildFloatingTooltip({
-    required _CubaTempPoint point,
+    required _CubaRecord record,
+    required List<String> selectedSensors,
+    required Map<String, Color> sensorColors,
     required int index,
     required int total,
     required double maxWidth,
     required double leftPad,
     required double plotWidth,
-    required Color cuba1Color,
-    required Color cuba2Color,
   }) {
     final x = leftPad + (index / math.max(1, total - 1)) * plotWidth;
-    const tooltipWidth = 178.0;
+    final bool twoColumns = selectedSensors.length > 6;
+    final double tooltipWidth = twoColumns ? 290.0 : 185.0;
     final showLeft = x + tooltipWidth + 16 > maxWidth;
     final leftPos = showLeft ? math.max(leftPad, x - tooltipWidth - 12) : x + 12;
 
-    final d = point.timestamp;
+    final d = record.timestamp;
     final dateStr = '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
     final timeStr =
         '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}:${d.second.toString().padLeft(2, '0')}';
 
+    Widget buildItem(String sensor) {
+      final val = record.readings[sensor];
+      final color = sensorColors[sensor] ?? AppColors.primary;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              '$sensor: ${val != null ? '${val >= 0 ? '+' : ''}${val.toStringAsFixed(1)} °C' : '-'}',
+              style: const TextStyle(
+                fontSize: AppConstants.fontSizeSmall,
+                color: AppColors.onSurfaceVariant,
+                fontFamily: AppConstants.fontFamilyBody,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      );
+    }
+
     return Positioned(
       left: leftPos,
-      top: 12,
+      top: 10,
       child: IgnorePointer(
         child: Container(
           width: tooltipWidth,
@@ -1090,48 +1395,219 @@ class _ResumenBarcoPageState extends State<ResumenBarcoPage> {
                   fontFamily: AppConstants.fontFamilyHeading,
                 ),
               ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Container(width: 8, height: 8, decoration: BoxDecoration(color: cuba1Color, shape: BoxShape.circle)),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Cuba 1: ${point.cuba1.toStringAsFixed(1)} °C',
-                    style: const TextStyle(
-                      fontSize: AppConstants.fontSizeSmall,
-                      color: AppColors.onSurfaceVariant,
-                      fontFamily: AppConstants.fontFamilyBody,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Row(
-                children: [
-                  Container(width: 8, height: 8, decoration: BoxDecoration(color: cuba2Color, shape: BoxShape.circle)),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Cuba 2: ${point.cuba2.toStringAsFixed(1)} °C',
-                    style: const TextStyle(
-                      fontSize: AppConstants.fontSizeSmall,
-                      color: AppColors.onSurfaceVariant,
-                      fontFamily: AppConstants.fontFamilyBody,
-                    ),
-                  ),
-                ],
-              ),
+              const SizedBox(height: 5),
+              if (!twoColumns)
+                ...selectedSensors.map((s) => Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: buildItem(s),
+                    ))
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 2,
+                  children: selectedSensors
+                      .map((s) => SizedBox(width: 128, child: buildItem(s)))
+                      .toList(),
+                ),
             ],
           ),
         ),
       ),
     );
   }
+
+
+  // Renderiza una tabla individual con el formato exacto de la imagen de referencia:
+  //        TEMPERATURA DE CUBAS    dd-MM-yyyy    HHhMM
+  //        |  1  |  2  |  3  | ... |  N  |
+  //   | BR | +23 | -10 | +20 | ... | -10 |
+  //   | ER | +24 | -09 | +15 | ... | -09 |
+  Widget _buildSingleCubaMatrixTable({
+    required _CubaRecord record,
+    required List<int> cubaNumbers,
+    required bool showBabor,
+    required bool showEstribor,
+  }) {
+    const borderSide = BorderSide(color: AppColors.onSurfaceVariant, width: 0.9);
+    const labelColWidth = 64.0;
+    const dataColWidth = 92.0;
+
+    Widget buildHeaderCell(String text) {
+      return Container(
+        width: dataColWidth,
+        height: 32,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          border: Border(
+            top: borderSide,
+            right: borderSide,
+            bottom: borderSide,
+          ),
+        ),
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: AppConstants.fontSizeBody,
+            fontWeight: FontWeight.bold,
+            color: AppColors.onSurface,
+            fontFamily: AppConstants.fontFamilyHeading,
+          ),
+        ),
+      );
+    }
+
+    Widget buildRowLabelCell(String label, {required bool drawTopBorder}) {
+      return Container(
+        width: labelColWidth,
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          border: Border(
+            top: drawTopBorder ? borderSide : BorderSide.none,
+            left: borderSide,
+            right: borderSide,
+            bottom: borderSide,
+          ),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: AppConstants.fontSizeBody,
+            fontWeight: FontWeight.bold,
+            color: AppColors.onSurface,
+            fontFamily: AppConstants.fontFamilyHeading,
+          ),
+        ),
+      );
+    }
+
+    Widget buildValueCell(double? value, bool isSelected) {
+      final bool isCold = value != null && value < 0;
+      return Container(
+        width: dataColWidth,
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLowest,
+          border: const Border(
+            right: borderSide,
+            bottom: borderSide,
+          ),
+        ),
+        child: Text(
+          isSelected ? _formatTempCell(value) : '-',
+          style: TextStyle(
+            fontSize: AppConstants.fontSizeBody,
+            fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+            color: !isSelected
+                ? AppColors.outline
+                : isCold
+                    ? AppColors.primary
+                    : AppColors.onSurface,
+            fontFamily: AppConstants.fontFamilyBody,
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Encabezado estilo "TEMPERATURA DE CUBAS    21-12-2026    16H53"
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8, left: 4),
+          child: Wrap(
+            spacing: 20,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'TEMPERATURA DE CUBAS',
+                style: TextStyle(
+                  fontSize: AppConstants.fontSizeBody,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.onSurface,
+                  fontFamily: AppConstants.fontFamilyHeading,
+                  letterSpacing: 0.4,
+                ),
+              ),
+              Text(
+                _formatTableHeaderDate(record.timestamp),
+                style: const TextStyle(
+                  fontSize: AppConstants.fontSizeBody,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                  fontFamily: AppConstants.fontFamilyHeading,
+                ),
+              ),
+              Text(
+                _formatTableHeaderTime(record.timestamp),
+                style: const TextStyle(
+                  fontSize: AppConstants.fontSizeBody,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurfaceVariant,
+                  fontFamily: AppConstants.fontFamilyHeading,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Fila de números de cuba (celda superior izquierda vacía como en la referencia)
+              Row(
+                children: [
+                  Container(
+                    width: labelColWidth,
+                    height: 32,
+                    decoration: const BoxDecoration(
+                      border: Border(right: borderSide),
+                    ),
+                  ),
+                  ...cubaNumbers.map((n) => buildHeaderCell('$n')),
+                ],
+              ),
+              // Fila BR (Babor)
+              if (showBabor)
+                Row(
+                  children: [
+                    buildRowLabelCell('BR', drawTopBorder: true),
+                    ...cubaNumbers.map((n) {
+                      final key = 'Babor $n';
+                      final selected = _selectedSensors.contains(key);
+                      return buildValueCell(record.readings[key], selected);
+                    }),
+                  ],
+                ),
+              // Fila ER (Estribor)
+              if (showEstribor)
+                Row(
+                  children: [
+                    buildRowLabelCell('ER', drawTopBorder: !showBabor),
+                    ...cubaNumbers.map((n) {
+                      final key = 'Estribor $n';
+                      final selected = _selectedSensors.contains(key);
+                      return buildValueCell(record.readings[key], selected);
+                    }),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _TemperaturasCubasPainter extends CustomPainter {
-  final List<_CubaTempPoint> points;
-  final Color cuba1Color;
-  final Color cuba2Color;
+  final List<_CubaRecord> records;
+  final List<String> selectedSensors;
+  final Map<String, Color> sensorColors;
   final int? hoveredIndex;
   final double leftPad;
   final double rightPad;
@@ -1139,12 +1615,12 @@ class _TemperaturasCubasPainter extends CustomPainter {
   final double bottomPad;
 
   static const double _minY = -25.0;
-  static const double _maxY = 25.0;
+  static const double _maxY = 30.0;
 
   const _TemperaturasCubasPainter({
-    required this.points,
-    required this.cuba1Color,
-    required this.cuba2Color,
+    required this.records,
+    required this.selectedSensors,
+    required this.sensorColors,
     required this.hoveredIndex,
     required this.leftPad,
     required this.rightPad,
@@ -1158,19 +1634,19 @@ class _TemperaturasCubasPainter extends CustomPainter {
   }
 
   double _xForIndex(int index, double plotWidth) {
-    if (points.length <= 1) return leftPad;
-    return leftPad + (index / (points.length - 1)) * plotWidth;
+    if (records.length <= 1) return leftPad;
+    return leftPad + (index / (records.length - 1)) * plotWidth;
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (points.isEmpty) return;
+    if (records.isEmpty || selectedSensors.isEmpty) return;
 
     final plotWidth = math.max(1.0, size.width - leftPad - rightPad);
     final plotHeight = math.max(1.0, size.height - topPad - bottomPad);
     final zeroY = _yForValue(0.0, plotHeight);
 
-    // 1. Título centrado sobre el gráfico (como en el diseño de referencia)
+    // 1. Título centrado sobre el gráfico
     final chartTitlePainter = TextPainter(
       text: const TextSpan(
         text: 'Temperaturas de cubas',
@@ -1188,7 +1664,7 @@ class _TemperaturasCubasPainter extends CustomPainter {
       Offset(leftPad + (plotWidth - chartTitlePainter.width) / 2, 0),
     );
 
-    // 2. Cuadrícula horizontal y etiquetas eje Y (-25 a 25 cada 5 °C)
+    // 2. Cuadrícula horizontal y etiquetas eje Y (-25 a 30 cada 5 °C)
     final gridPaint = Paint()
       ..color = AppColors.outlineVariant.withValues(alpha: 0.45)
       ..strokeWidth = 0.8;
@@ -1197,7 +1673,7 @@ class _TemperaturasCubasPainter extends CustomPainter {
       ..color = AppColors.onSurfaceVariant.withValues(alpha: 0.55)
       ..strokeWidth = 1.2;
 
-    for (int temp = -25; temp <= 25; temp += 5) {
+    for (int temp = -25; temp <= 30; temp += 5) {
       final y = _yForValue(temp.toDouble(), plotHeight);
       canvas.drawLine(
         Offset(leftPad, y),
@@ -1241,67 +1717,67 @@ class _TemperaturasCubasPainter extends CustomPainter {
     yAxisTitle.paint(canvas, Offset.zero);
     canvas.restore();
 
-    // 3. Líneas verticales sutiles desde 0 °C hacia las curvas (estilo gráfico de cubas)
+    // 3. Líneas verticales sutiles desde 0 °C hacia la envolvente de las curvas seleccionadas
     final dropLinePaint = Paint()
-      ..color = AppColors.outlineVariant.withValues(alpha: 0.5)
-      ..strokeWidth = 0.8;
+      ..color = AppColors.outlineVariant.withValues(alpha: 0.45)
+      ..strokeWidth = 0.7;
 
-    for (int i = 0; i < points.length; i++) {
+    for (int i = 0; i < records.length; i++) {
       final x = _xForIndex(i, plotWidth);
-      final y1 = _yForValue(points[i].cuba1, plotHeight);
-      final y2 = _yForValue(points[i].cuba2, plotHeight);
-      final topY = math.min(zeroY, math.min(y1, y2));
-      final bottomY = math.max(zeroY, math.max(y1, y2));
-      canvas.drawLine(Offset(x, topY), Offset(x, bottomY), dropLinePaint);
+      double minYVal = zeroY;
+      double maxYVal = zeroY;
+      for (final sensor in selectedSensors) {
+        final v = records[i].readings[sensor];
+        if (v == null) continue;
+        final y = _yForValue(v, plotHeight);
+        if (y < minYVal) minYVal = y;
+        if (y > maxYVal) maxYVal = y;
+      }
+      canvas.drawLine(Offset(x, minYVal), Offset(x, maxYVal), dropLinePaint);
     }
 
-    // 4. Trazado de las dos líneas de temperatura (Cuba 1 Azul, Cuba 2 Naranja)
-    final path1 = Path();
-    final path2 = Path();
+    // 4. Trazado de cada serie seleccionada (Babor / Estribor)
+    final double lineWidth = selectedSensors.length <= 4 ? 2.2 : 1.7;
+    for (final sensor in selectedSensors) {
+      final path = Path();
+      bool started = false;
+      for (int i = 0; i < records.length; i++) {
+        final v = records[i].readings[sensor];
+        if (v == null) continue;
+        final x = _xForIndex(i, plotWidth);
+        final y = _yForValue(v, plotHeight);
+        if (!started) {
+          path.moveTo(x, y);
+          started = true;
+        } else {
+          path.lineTo(x, y);
+        }
+      }
 
-    for (int i = 0; i < points.length; i++) {
-      final x = _xForIndex(i, plotWidth);
-      final y1 = _yForValue(points[i].cuba1, plotHeight);
-      final y2 = _yForValue(points[i].cuba2, plotHeight);
-      if (i == 0) {
-        path1.moveTo(x, y1);
-        path2.moveTo(x, y2);
-      } else {
-        path1.lineTo(x, y1);
-        path2.lineTo(x, y2);
+      if (started) {
+        final linePaint = Paint()
+          ..color = sensorColors[sensor] ?? AppColors.primary
+          ..strokeWidth = lineWidth
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round;
+        canvas.drawPath(path, linePaint);
       }
     }
-
-    final line1Paint = Paint()
-      ..color = cuba1Color
-      ..strokeWidth = 2.2
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-
-    final line2Paint = Paint()
-      ..color = cuba2Color
-      ..strokeWidth = 2.2
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawPath(path1, line1Paint);
-    canvas.drawPath(path2, line2Paint);
 
     // 5. Eje X: marcas de hora rotadas + fechas por día debajo
     final bottomLineY = topPad + plotHeight;
     final maxTicks = math.max(6, (plotWidth / 34).floor()).clamp(6, 28);
-    final step = math.max(1, (points.length / maxTicks).ceil());
+    final step = math.max(1, (records.length / maxTicks).ceil());
     String? lastDrawnDate;
 
     final dividerPaint = Paint()
       ..color = AppColors.outlineVariant.withValues(alpha: 0.7)
       ..strokeWidth = 0.8;
 
-    for (int i = 0; i < points.length; i += step) {
+    for (int i = 0; i < records.length; i += step) {
       final x = _xForIndex(i, plotWidth);
-      final ts = points[i].timestamp;
+      final ts = records[i].timestamp;
       final timeLabel =
           '${ts.hour.toString().padLeft(2, '0')}:${ts.minute.toString().padLeft(2, '0')}:${ts.second.toString().padLeft(2, '0')}';
 
@@ -1349,12 +1825,10 @@ class _TemperaturasCubasPainter extends CustomPainter {
       }
     }
 
-    // 6. Indicador interactivo (crosshair + puntos activos)
-    if (hoveredIndex != null && hoveredIndex! >= 0 && hoveredIndex! < points.length) {
+    // 6. Indicador interactivo (crosshair + puntos activos de cada serie seleccionada)
+    if (hoveredIndex != null && hoveredIndex! >= 0 && hoveredIndex! < records.length) {
       final idx = hoveredIndex!;
       final x = _xForIndex(idx, plotWidth);
-      final y1 = _yForValue(points[idx].cuba1, plotHeight);
-      final y2 = _yForValue(points[idx].cuba2, plotHeight);
 
       final crosshairPaint = Paint()
         ..color = AppColors.primary.withValues(alpha: 0.45)
@@ -1362,19 +1836,21 @@ class _TemperaturasCubasPainter extends CustomPainter {
       canvas.drawLine(Offset(x, topPad), Offset(x, bottomLineY), crosshairPaint);
 
       final haloPaint = Paint()..color = Colors.white;
-      canvas.drawCircle(Offset(x, y1), 5.5, haloPaint);
-      canvas.drawCircle(Offset(x, y1), 4.0, Paint()..color = cuba1Color);
-
-      canvas.drawCircle(Offset(x, y2), 5.5, haloPaint);
-      canvas.drawCircle(Offset(x, y2), 4.0, Paint()..color = cuba2Color);
+      for (final sensor in selectedSensors) {
+        final v = records[idx].readings[sensor];
+        if (v == null) continue;
+        final y = _yForValue(v, plotHeight);
+        final color = sensorColors[sensor] ?? AppColors.primary;
+        canvas.drawCircle(Offset(x, y), 4.8, haloPaint);
+        canvas.drawCircle(Offset(x, y), 3.4, Paint()..color = color);
+      }
     }
   }
 
   @override
   bool shouldRepaint(covariant _TemperaturasCubasPainter oldDelegate) {
-    return oldDelegate.points != points ||
-        oldDelegate.hoveredIndex != hoveredIndex ||
-        oldDelegate.cuba1Color != cuba1Color ||
-        oldDelegate.cuba2Color != cuba2Color;
+    return oldDelegate.records != records ||
+        oldDelegate.selectedSensors != selectedSensors ||
+        oldDelegate.hoveredIndex != hoveredIndex;
   }
 }
